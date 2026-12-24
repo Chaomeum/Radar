@@ -19,7 +19,7 @@ RUN dotnet publish src/Radar.Worker/Radar.Worker.csproj -c Release -o /app --no-
 FROM scratch AS ubuntu-security
 ADD https://security.ubuntu.com/ubuntu/dists/noble-security/InRelease /InRelease
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:e4f02c02f087efd118ac2d279306df7ef2c686945dd9e42e53a5666564830cd7 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:482bca7e7729e4a3231f67968b91a9ae167943e8d9f1c9b3e8f4ec0216c3afeb AS final
 # apt-get upgrade: the pinned base lags security fixes and the Trivy gate (HIGH/CRITICAL, fixed) blocks it.
 RUN --mount=type=bind,from=ubuntu-security,target=/tmp/ubuntu-security \
     apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends libatomic1 xvfb xauth && rm -rf /var/lib/apt/lists/*
