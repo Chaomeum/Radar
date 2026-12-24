@@ -1,0 +1,145 @@
+<a class="skip-link" href="#contenido" (click)="skipToContent($event)">Saltar al contenido</a>
+<header class="topbar" [attr.inert]="drawerOpen() ? '' : null">
+  <button
+    #menuButton
+    type="button"
+    class="icon-btn"
+    aria-label="Abrir menú"
+    aria-controls="barra-lateral"
+    [attr.aria-expanded]="drawerOpen()"
+    (click)="openNav()"
+  >
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  </button>
+  <a class="brand" routerLink="/inicio">
+    <span class="logo" aria-hidden="true"></span>
+    <strong>Radar</strong>
+  </a>
+</header>
+@if (drawerOpen()) {
+  <div class="scrim" aria-hidden="true" (click)="closeNav()"></div>
+}
+<aside
+  id="barra-lateral"
+  class="side"
+  [class.open]="navOpen()"
+  [attr.role]="drawerOpen() ? 'dialog' : null"
+  [attr.aria-modal]="drawerOpen() ? 'true' : null"
+  [attr.aria-label]="drawerOpen() ? 'Menú' : null"
+  [cdkTrapFocus]="drawerOpen()"
+  (keydown.escape)="closeNav()"
+>
+  <div class="side-head">
+    <a class="brand" routerLink="/inicio" [attr.title]="rail() ? 'Radar · EY Forensic' : null">
+      <span class="logo" aria-hidden="true"></span>
+      <span class="brand-text">
+        <strong>Radar</strong>
+        <span>EY Forensic</span>
+      </span>
+    </a>
+    <button
+      type="button"
+      class="icon-btn rail-toggle"
+      aria-controls="barra-lateral"
+      [attr.aria-expanded]="!collapsed()"
+      [attr.aria-label]="collapsed() ? 'Expandir barra lateral' : 'Contraer barra lateral'"
+      [attr.title]="collapsed() ? 'Expandir barra lateral ([)' : 'Contraer barra lateral ([)'"
+      (click)="toggleRail()"
+    >
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm4 0v16" />
+      </svg>
+    </button>
+    <button
+      #closeButton
+      type="button"
+      class="icon-btn drawer-close"
+      aria-label="Cerrar menú"
+      (click)="closeNav()"
+    >
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m6 6 12 12M18 6 6 18" />
+      </svg>
+    </button>
+  </div>
+
+  @if ((showContext() && scoped()) || auth.isClient()) {
+    <app-context-card
+      class="context"
+      [rail]="rail()"
+      [loading]="loadingProjects()"
+      (switched)="onSwitched($event)"
+    />
+  }
+  <nav id="nav-principal" aria-label="Principal">
+    @for (group of navGroups(); track $index) {
+      @if (group.title) {
+        <span class="group">{{ group.title }}</span>
+      }
+      @for (item of group.items; track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          [attr.title]="rail() ? item.label : null"
+          ><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path [attr.d]="item.icon" /></svg
+          ><span class="label">{{ item.label }}</span>
+        </a>
+      }
+    }
+  </nav>
+  <div class="side-foot">
+    @if (auth.me()) {
+      <app-user-menu [rail]="rail()" (shortcuts)="shortcuts.show()" />
+    }
+    <!-- Notifications live in the bell (no sidebar entry); it also polls the unread count. -->
+    @if (scoped() && tenant.current()) {
+      <button type="button" class="icon-btn bell" appNotificationBell [rail]="rail()">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7Zm4 10a2 2 0 0 0 4 0" />
+        </svg>
+      </button>
+    }
+  </div>
+</aside>
+
+<main id="contenido" tabindex="-1" [attr.inert]="drawerOpen() ? '' : null">
+  <div class="sr-only" role="status" aria-live="polite">{{ announcement() }}</div>
+  @if (auth.denied()) {
+    <div class="alert error" role="alert">
+      Tu cuenta no tiene acceso a Radar. Pide a un administrador que te invite.
+      <button type="button" (click)="auth.logout()">Cerrar sesión</button>
+    </div>
+  } @else if (auth.error(); as message) {
+    <div class="alert error" role="alert">
+      {{ message }}
+      <button type="button" class="btn" (click)="reload()">Reintentar</button>
+    </div>
+  } @else if (needsPick()) {
+    <ng-container #pickerHost />
+  } @else if (waiting()) {
+    <div class="alert info" role="status">Cargando tu información…</div>
+  } @else {
+    @if (projectsError(); as failure) {
+      <app-error-banner [error]="failure" [retryable]="true" (retry)="loadProjects()" />
+    }
+    @if (tenant.current() || inAdmin()) {
+      @if (!switching.leaving()) {
+        @for (key of [context()]; track key) {
+          <router-outlet />
+        }
+      }
+    } @else if (!projectsError()) {
+      <div class="alert info">
+        El proyecto <strong>{{ tenant.projectName() }}</strong> todavía no tiene clientes. Agrégalos
+        en <a routerLink="/clientes">Clientes y fuentes</a>.
+      </div>
+    }
+  }
+</main>
+<ng-container #helpHost />
+<app-confirm-dialog />
+<app-shortcuts #shortcuts (toggleRail)="onRailShortcut()" (context)="onContextShortcut()" />

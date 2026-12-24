@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Decisiones y atributos de calidad · Radar (maqueta)</title>
+    <link rel="stylesheet" href="assets/mockup.css" />
+    <style>
+      /* Page-scoped: status badges and the wide traceability table. Colours only through custom properties. */
+      .qa-meta {
+        display: grid;
+        gap: var(--space-1);
+        margin: 0 0 var(--space-3);
+      }
+      .qa-meta dt {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+      .qa-meta dd {
+        margin: 0 0 var(--space-2);
+      }
+      .qa-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--space-2);
+      }
+      .trace .data-table {
+        min-width: 1100px;
+      }
+      .trace td code {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      .trace ul {
+        margin: 0;
+        padding-left: var(--space-4);
+      }
+    </style>
+    <script src="assets/mockup.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <div class="shell">
+      <header class="side" id="lateral">
+        <a class="brand" href="#">
+          <span class="logo" aria-hidden="true"></span>
+          <span><strong>Radar</strong><span class="by">EY Forensic</span></span>
+        </a>
+        <button type="button" class="menu-toggle" aria-controls="nav-principal" aria-expanded="false">Menú</button>
+        <div class="ctx">
+          <span class="ctx-avatar" aria-hidden="true">C</span>
+          <span class="ctx-text">
+            <small>Aplicación › cliente</small>
+            <strong>Proyecto Demo › Compañía Minera Demo S.A.</strong>
+          </span>
+        </div>
+        <nav id="nav-principal" aria-label="Principal">
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v10h14V10" /></svg>Inicio</a>
+          <span class="nav-group">Cartera</span>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4" /></svg>Terceros</a>
+          <span class="nav-group">Revisiones</span>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4" /></svg>Nueva búsqueda</a>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>Resultados</a>
+          <span class="nav-group">Seguimiento</span>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4" /></svg>Monitoreo</a>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7Zm4 10a2 2 0 0 0 4 0" /></svg>Notificaciones</a>
+          <span class="nav-group">Análisis</span>
+          <a href="index.html" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2" /></svg>Tableros</a>
+          <span class="nav-group">Catálogo</span>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" /></svg>Fuentes</a>
+        </nav>
+        <p class="side-user"><span class="role-badge">Personal EY</span></p>
+      </header>
+
+      <main id="contenido" class="main" tabindex="-1">
+        <p class="mock-banner">Maqueta ilustrativa con datos ficticios. Documento de decisiones; no es un tablero.</p>
+        <p class="breadcrumb"><a href="index.html">Tableros</a> › Decisiones y calidad</p>
+
+        <div class="page-head">
+          <h1>Decisiones y atributos de calidad de los tableros</h1>
+          <p>
+            Qué se decidió para los tableros de Power BI incrustados en el portal, dónde consta, cómo lo reflejan las
+            maquetas y qué falta. Fuente principal: ADR 0010 (estado: Propuesta). Los estados son
+            <span class="badge low">Decidida</span>, <span class="badge medium">Pendiente</span> y
+            <span class="badge high">Bloqueada</span>.
+          </p>
+        </div>
+
+        <nav aria-label="Contenido de la página" class="card page-toc" style="margin-bottom: var(--space-4)">
+          <ol>
+            <li><a href="#atributos">Atributos de calidad</a></li>
+            <li><a href="#trazabilidad">Matriz de trazabilidad</a></li>
+            <li><a href="#bloqueos">Bloqueos antes de integrar</a></li>
+          </ol>
+        </nav>
+
+        <section id="atributos" aria-labelledby="h-atributos" style="margin-bottom: var(--space-5)">
+          <h2 id="h-atributos">1. Atributos de calidad</h2>
+          <div class="grid cols-2">
+            <article class="card" data-visual="Q1" aria-labelledby="q1">
+              <div class="qa-head">
+                <h3 id="q1">Aislamiento de tenant y RLS en el token de inserción</h3>
+                <span class="badge low">Decidida</span>
+              </div>
+              <dl class="qa-meta">
+                <dt>Decisión</dt>
+                <dd>
+                  Seguridad por fila por <code>tenant_id</code> aplicada en el token de inserción. El usuario
+                  <code>Client</code> ve solo su cliente; el personal de EY ve los clientes que administra. Toda vista de
+                  cliente lleva <code>tenant_id</code>.
+                </dd>
+                <dt>Fuente</dt>
+                <dd>ADR 0010, decisiones 1 y 2; ADR 0001 (aislamiento por cliente); <code>V20261213000300__reporting_views_v1.sql</code>.</dd>
+                <dt>En las maquetas</dt>
+                <dd>El selector de cliente solo existe para EY; para el rol Cliente queda fijo y de solo lectura. El caso sin permiso no revela si el cliente existe (<code>estados.html</code>, S3).</dd>
+              </dl>
+              <p class="source-note">Pendiente de implementar: el rol RLS del modelo semántico (ver bloqueos).</p>
+            </article>
+
+            <article class="card" data-visual="Q2" aria-labelledby="q2">
+              <div class="qa-head">
+                <h3 id="q2">Minimización de datos y privacidad</h3>
+                <span class="badge low">Decidida</span>
+                <span class="badge high">Bloqueada: personas naturales</span>
+              </div>
+              <dl class="qa-meta">
+                <dt>Decisión</dt>
+                <dd>
+                  Las vistas <code>v1</code> no exponen nombre ni documento de personas naturales (<code>display_name</code> es
+                  NULL si <code>supplier_type</code> = <code>Person</code>), ni correos, URL, resúmenes o payload. Las
+                  coincidencias son conteos y categorías.
+                </dd>
+                <dt>Fuente</dt>
+                <dd>ADR 0010, decisión 3 y «Fuera de alcance»; WP-31 (D-8, D-9 abiertas); cabecera de la migración.</dd>
+                <dt>En las maquetas</dt>
+                <dd>
+                  Terceros solo como personas jurídicas con razón social; personas naturales como conteo o
+                  «Persona natural (oculto hasta WP-31)». Usuarios como rol («Analista 1»), nunca nombre ni correo.
+                  <code>v1_dim_tenant_user.display_name</code> es dato personal pendiente de WP-31 y no se usa.
+                </dd>
+              </dl>
+              <p class="source-note">Fuente: <code>reporting.v1_dim_supplier</code> (display_name, supplier_type), <code>reporting.v1_dim_tenant_user</code> (role).</p>
+            </article>
+
+            <article class="card" data-visual="Q3" aria-labelledby="q3">
+              <div class="qa-head">
+                <h3 id="q3">Contrato de datos versionado y rol de solo lectura</h3>
+                <span class="badge low">Decidida</span>
+              </div>
+              <dl class="qa-meta">
+                <dt>Decisión</dt>
+                <dd>
+                  Power BI no lee las tablas de <code>radar</code>: solo el esquema <code>reporting</code> con vistas
+                  <code>reporting.v1_*</code> (estrella: dimensiones y hechos). Un cambio incompatible crea <code>v2_*</code> y
+                  conserva <code>v1_*</code>. El rol <code>radar_reporting_reader</code> solo tiene <code>SELECT</code> sobre ese esquema.
+                </dd>
+                <dt>Fuente</dt>
+                <dd>ADR 0010, decisión 2 y «Consecuencias»; <code>V20261213000300__reporting_views_v1.sql</code>; backlog #109 (base de datos hecha en #110, #112, #113, #114, #115).</dd>
+                <dt>En las maquetas</dt>
+                <dd>Cada visual cita su vista y columnas exactas en la nota «Fuente»; la matriz de abajo las reúne. La dimensión de fechas se construye en el modelo de Power BI.</dd>
+              </dl>
+            </article>
+
+            <article class="card" data-visual="Q4" aria-labelledby="q4">
+              <div class="qa-head">
+                <h3 id="q4">Rendimiento y frescura de los datos</h3>
+                <span class="badge low">Decidida</span>
+              </div>
+              <dl class="qa-meta">
+                <dt>Decisión</dt>
+                <dd>
+                  Importación con actualización programada, no DirectQuery: las consultas del tablero no compiten con las
+                  búsquedas en la base transaccional compartida.
+                </dd>
+                <dt>Fuente</dt>
+                <dd>ADR 0010, «Alternativas descartadas». La frecuencia de actualización no está fijada (pendiente con el <em>gateway</em>).</dd>
+                <dt>En las maquetas</dt>
+                <dd>Nota «Datos actualizados al …» en el pie de cada tablero; aviso de datos desactualizados con último ciclo correcto (<code>estados.html</code>, S6). El cumplimiento de monitoreo solo se mide desde que existen las tablas nuevas; el pasado no se reconstruye.</dd>
+              </dl>
+            </article>
+
+            <article class="card" data-visual="Q5" aria-labelledby="q5">
+              <div class="qa-head">
+                <h3 id="q5">Disponibilidad y degradación</h3>
+                <span class="badge medium">Pendiente</span>
+              </div>
+              <dl class="qa-meta">
+                <dt>Decisión</dt>
+                <dd>
+                  El área incrustada degrada sin afectar al resto del portal. La función se entrega oscura: opción de
+                  configuración apagada por defecto (mismo patrón que <code>Jwt:Enabled</code>), que se retira al salir a
+                  producción. El nombre de la opción aún no está definido.
+                </dd>
+                <dt>Fuente</dt>
+                <dd>Instrucciones del repositorio («Unfinished behaviour ships dark»); ADR 0010 «Fuera de alcance».</dd>
+                <dt>En las maquetas</dt>
+                <dd>Siete estados en <code>estados.html</code>: cargando, sin datos, sin permiso, capacidad no disponible, token expirado, datos desactualizados y error genérico, cada uno con acción de recuperación y sin códigos internos.</dd>
+              </dl>
+            </article>
+
+            <article class="card" data-visual="Q6" aria-labelledby="q6">
+              <div class="qa-head">
+                <h3 id="q6">Accesibilidad (WCAG 2.2 AA)</h3>
+                <span class="badge low">Decidida</span>
+              </div>
+              <dl class="qa-meta">
+                <dt>Decisión</dt>
+                <dd>
+                  Cada visual tiene alternativa en tabla de datos. El contenido incrustado de Power BI no garantiza por sí
+                  solo este nivel; se exige en el diseño del informe (orden de lectura, texto alternativo, contraste, foco).
+                </dd>
+                <dt>Fuente</dt>
+                <dd>Reglas del encargo de las maquetas; <code>web.instructions.md</code>.</dd>
+                <dt>En las maquetas</dt>
+                <dd>
+                  <code>lang="es"</code>, enlace de salto, una sola <code>h1</code>, foco visible, contraste mínimo 4,5:1,
+                  gráficos como <code>&lt;figure&gt;</code> con <code>&lt;figcaption&gt;</code> y «Ver datos», información
+                  nunca solo por color (etiquetas, valores, patrones), sin animación decorativa y con
+                  <code>prefers-reduced-motion</code>.
+                </dd>
+              </dl>
+            </article>
+
+            <article class="card" data-visual="Q7" aria-labelledby="q7">
+              <div class="qa-head">
+                <h3 id="q7">Licenciamiento y coste</h3>
+                <span class="badge medium">Pendiente</span>
+              </div>
+              <dl class="qa-meta">
+                <dt>Decisión</dt>
+                <dd>
+                  Modelo <em>embed for your customers</em>: los usuarios no necesitan licencia de Power BI; se necesita una
+                  capacidad, con costo mensual fijo independiente del número de usuarios. La validación interna previa
+                  (personal de EY con licencia Pro) usa el mismo modelo.
+                </dd>
+                <dt>Fuente</dt>
+                <dd>ADR 0010, decisión 1 y «Consecuencias». El tamaño de la capacidad no está definido.</dd>
+                <dt>En las maquetas</dt>
+                <dd>El estado «Capacidad de Power BI no disponible» cubre la capacidad pausada o no contratada.</dd>
+              </dl>
+            </article>
+
+            <article class="card" data-visual="Q8" aria-labelledby="q8">
+              <div class="qa-head">
+                <h3 id="q8">Seguridad del embed</h3>
+                <span class="badge medium">Pendiente</span>
+              </div>
+              <dl class="qa-meta">
+                <dt>Decisión</dt>
+                <dd>
+                  El token de inserción lo genera el backend de la API tras comprobar rol y cliente; nunca hay credenciales
+                  de Power BI en el cliente. El token caduca y se renueva sin perder los parámetros. Roles: EY (clientes
+                  que administra) y Cliente (solo el suyo).
+                </dd>
+                <dt>Fuente</dt>
+                <dd>ADR 0010, decisión 1 (<em>app owns data</em>, RLS en el token); ADR 0001; instrucciones del repositorio (sin secretos en el repositorio). El contrato del endpoint de token no existe aún.</dd>
+                <dt>En las maquetas</dt>
+                <dd>Estados S3 (sin token emitido) y S5 (token expirado); los parámetros del informe se reenvían desde el portal, que valida el cliente antes de pedir el token.</dd>
+              </dl>
+            </article>
+
+            <article class="card" data-visual="Q9" aria-labelledby="q9">
+              <div class="qa-head">
+                <h3 id="q9">Observabilidad y auditoría</h3>
+                <span class="badge high">Bloqueada: D-9</span>
+              </div>
+              <dl class="qa-meta">
+                <dt>Decisión</dt>
+                <dd>
+                  El ADR 0010 no cubre la auditoría de quién vio qué tablero ni la retención. Se propone, sin decidirlo
+                  aquí, registrar la emisión de cada token (rol, cliente, tablero) con el identificador de correlación que
+                  se muestra como «Referencia» en el error genérico.
+                </dd>
+                <dt>Fuente</dt>
+                <dd>Backlog D-9 «Audit trail and retention» (abierta, depende de WP-31). No consta en el ADR.</dd>
+                <dt>En las maquetas</dt>
+                <dd>Solo la referencia de soporte del estado S7 (marcador <code>REF-XXXX-XXXX</code>).</dd>
+              </dl>
+            </article>
+          </div>
+        </section>
+
+        <section id="trazabilidad" aria-labelledby="h-traza" class="trace" style="margin-bottom: var(--space-5)">
+          <h2 id="h-traza">2. Matriz de trazabilidad</h2>
+          <p>
+            Cada visual con su tablero, vista, columnas exactas del contrato <code>reporting.v1_*</code>, regla o
+            parámetro y roles. «EY» es el personal de EY; «Cliente» es el usuario <code>Client</code>. Los valores
+            literales de columnas como <code>last_risk_level</code> no están fijados en la migración y deben confirmarse
+            al modelar. «Listo para modelar» significa que las vistas ya existen; la integración sigue sujeta a los
+            bloqueos de la sección 3.
+          </p>
+          <div class="table-wrap" data-visual="Q10" tabindex="0" role="region" aria-label="Matriz de trazabilidad (desplazable)">
+            <table class="data-table">
+              <caption>Visual → tablero → vistas y columnas → regla o parámetro → roles → estado</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Visual</th>
+                  <th scope="col">Tablero</th>
+                  <th scope="col">Vistas y columnas</th>
+                  <th scope="col">Regla o parámetro</th>
+                  <th scope="col">Roles</th>
+                  <th scope="col">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">T0 Indicadores de terceros</th>
+                  <td>Terceros y coincidencias</td>
+                  <td><code>v1_dim_supplier</code>: supplier_id, status, last_risk_level, last_match_count, last_screened_at</td>
+                  <td>En alcance = terceros activos; con coincidencias = last_match_count &gt; 0; riesgo alto = last_risk_level alto; sin búsqueda reciente = parámetro «umbral de búsqueda reciente»</td>
+                  <td>EY, Cliente</td>
+                  <td><span class="badge low">Listo para modelar</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">T1 Terceros por nivel de riesgo</th>
+                  <td>Terceros y coincidencias</td>
+                  <td><code>v1_dim_supplier</code>: supplier_id, last_risk_level</td>
+                  <td>Último nivel de riesgo conocido del tercero; sin búsqueda = «Sin evaluar»</td>
+                  <td>EY, Cliente</td>
+                  <td><span class="badge low">Listo para modelar</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">T2 Terceros por país</th>
+                  <td>Terceros y coincidencias</td>
+                  <td><code>v1_dim_supplier</code>: supplier_id, country</td>
+                  <td>Conteo por país</td>
+                  <td>EY, Cliente</td>
+                  <td><span class="badge low">Listo para modelar</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">T3 Terceros por sector</th>
+                  <td>Terceros y coincidencias</td>
+                  <td><code>v1_dim_supplier</code>: supplier_id, sector</td>
+                  <td>Conteo por sector</td>
+                  <td>EY, Cliente</td>
+                  <td><span class="badge low">Listo para modelar</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">T4 Coincidencias por fuente o lista</th>
+                  <td>Terceros y coincidencias</td>
+                  <td>
+                    <code>v1_fact_source_results</code>: source_id, supplier_id, has_matches, match_count, retrieved_at;
+                    <code>v1_dim_source</code>: source_id, code, name, category, country;
+                    <code>v1_fact_findings</code> (opcional): source_id, risk_category, severity
+                  </td>
+                  <td>Suma de match_count por fuente; las coincidencias son conteos y categorías, sin nombres coincidentes</td>
+                  <td>EY, Cliente</td>
+                  <td><span class="badge low">Listo para modelar</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">T5 Terceros de mayor riesgo</th>
+                  <td>Terceros y coincidencias</td>
+                  <td><code>v1_dim_supplier</code>: supplier_id, display_name, supplier_type, third_party_type, sector, country, last_risk_level, last_match_count, last_screened_at</td>
+                  <td>Solo personas jurídicas con razón social; supplier_type = Person se agrega como conteo (display_name es NULL)</td>
+                  <td>EY, Cliente</td>
+                  <td><span class="badge low">Listo para modelar</span> (personas naturales: <span class="badge high">bloqueado, WP-31</span>)</td>
+                </tr>
+                <tr>
+                  <th scope="row">T6 Evolución del riesgo</th>
+                  <td>Terceros y coincidencias</td>
+                  <td>Ninguna: no existe columna que conserve el riesgo por búsqueda (<code>last_risk_level</code> se sobrescribe)</td>
+                  <td>Alcance por definir (por tercero o de la cartera)</td>
+                  <td>EY, Cliente</td>
+                  <td><span class="badge high">Bloqueado</span>: requiere guardar el riesgo por búsqueda; fuera de alcance, ADR 0010</td>
+                </tr>
+                <tr>
+                  <th scope="row">U0 Indicadores de uso</th>
+                  <td>Uso y periodicidad</td>
+                  <td>
+                    <code>v1_fact_screenings</code>: screening_id, origin, status, requested_at, completed_at;
+                    <code>v1_fact_monitoring_windows</code>: schedule_id, due_at, status;
+                    <code>v1_dim_supplier</code>: supplier_id, last_screened_at
+                  </td>
+                  <td>Periodo y «contar búsquedas manuales» (origin); cumplimiento = ventanas Executed sobre esperadas; atrasadas = Missed; sin búsqueda reciente = umbral</td>
+                  <td>EY, Cliente (ventanas solo EY)</td>
+                  <td><span class="badge low">Listo para modelar</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">U1 Búsquedas por periodo</th>
+                  <td>Uso y periodicidad</td>
+                  <td><code>v1_fact_screenings</code>: screening_id, requested_at, origin, requester_type</td>
+                  <td>Periodo; manual (User) vs Monitoreo vs Integración; parámetro «contar búsquedas manuales». La fecha viene de la dimensión creada en el modelo</td>
+                  <td>EY, Cliente</td>
+                  <td><span class="badge low">Listo para modelar</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">U2 Búsquedas por usuario (rol) y aplicación</th>
+                  <td>Uso y periodicidad</td>
+                  <td>
+                    <code>v1_fact_screenings</code>: screening_id, requester_type, requester_user_id, requester_application_id;
+                    <code>v1_dim_tenant_user</code>: user_id, role;
+                    <code>v1_dim_application</code>: application_id, name
+                  </td>
+                  <td>Usuarios mostrados como rol («Analista 1»); aplicación por <code>name</code>; <code>display_name</code> no se usa (dato personal, WP-31)</td>
+                  <td>EY, Cliente</td>
+                  <td><span class="badge low">Listo para modelar</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">U3 Cumplimiento de frecuencia</th>
+                  <td>Uso y periodicidad</td>
+                  <td>
+                    <code>v1_fact_monitoring_coverage</code>: run_id, supplier_id, outcome, covered_by_run_id;
+                    <code>v1_fact_monitoring_runs</code>: run_id, schedule_id, schedule_frequency, status, started_at, completed_at;
+                    <code>v1_dim_schedule</code>: schedule_id, name, frequency, is_enabled, deleted_at
+                  </td>
+                  <td>% de terceros del alcance revisados con éxito dentro de su periodo; Covered cuenta como revisado por otra corrida y OverLimit como no revisado (a confirmar con negocio)</td>
+                  <td>EY, Cliente</td>
+                  <td><span class="badge low">Listo para modelar</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">U4 Ventanas, atraso y fallos por fuente</th>
+                  <td>Uso y periodicidad</td>
+                  <td>
+                    <code>v1_fact_monitoring_windows</code>: schedule_id, due_at, frequency, status, run_id, delay_seconds;
+                    <code>v1_fact_monitoring_runs</code>: run_id, suppliers_total, suppliers_failed
+                  </td>
+                  <td>Ejecutadas sobre esperadas (Executed / Missed); atraso = delay_seconds. Los fallos por fuente no tienen columna: <code>v1_fact_source_results</code> no registra búsquedas fallidas</td>
+                  <td>Solo EY</td>
+                  <td><span class="badge medium">Parcial</span>: ventanas y atraso listos; fallos por fuente <span class="badge high">sin campo</span> (requiere ampliar el contrato en v1 aditivo o v2)</td>
+                </tr>
+                <tr>
+                  <th scope="row">U5 Terceros sin búsqueda reciente</th>
+                  <td>Uso y periodicidad</td>
+                  <td><code>v1_dim_supplier</code>: supplier_id, display_name, supplier_type, status, sector, country, last_screened_at, last_screening_status</td>
+                  <td>Activos con última búsqueda terminada anterior al umbral o nunca buscados; parámetro «umbral de búsqueda reciente» (días); personas naturales como conteo</td>
+                  <td>EY, Cliente</td>
+                  <td><span class="badge low">Listo para modelar</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="source-note">Fuente: <code>V20261213000300__reporting_views_v1.sql</code> y ADR 0010, decisión 5. Parámetros del reporte: cliente, periodo, umbral de búsqueda reciente (días), contar búsquedas manuales (sí/no).</p>
+        </section>
+
+        <section id="bloqueos" aria-labelledby="h-bloqueos" style="margin-bottom: var(--space-5)">
+          <h2 id="h-bloqueos">3. Bloqueos antes de integrar</h2>
+          <p>
+            Seguimiento en el issue #109 («Power BI dashboards for third parties and search usage», estado: bloqueado;
+            responsable Jhon) y en <code>docs/audit/backlog.md</code>. Esta lista no es un compromiso de fechas.
+          </p>
+          <div class="table-wrap" data-visual="Q11" tabindex="0" role="region" aria-label="Bloqueos (desplazable)">
+            <table class="data-table">
+              <caption>Bloqueos y qué desbloquean</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Bloqueo</th>
+                  <th scope="col">Qué impide</th>
+                  <th scope="col">Referencia</th>
+                  <th scope="col">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Capacidad de Power BI</th>
+                  <td>Incrustar y publicar el modelo semántico; costo mensual fijo</td>
+                  <td>Issue #109; ADR 0010 «Fuera de alcance»</td>
+                  <td><span class="badge high">Bloqueado</span></td>
+                </tr>
+                <tr>
+                  <th scope="row"><em>Gateway</em> hacia la base privada (o exportación a almacenamiento)</th>
+                  <td>Actualización programada del modelo en modo Importación</td>
+                  <td>Issue #109; ADR 0010 «Fuera de alcance»</td>
+                  <td><span class="badge high">Bloqueado</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">Autorización de TI</th>
+                  <td>Enviar datos de clientes al servicio Power BI</td>
+                  <td>Issue #109; ADR 0010 «Fuera de alcance»</td>
+                  <td><span class="badge high">Bloqueado</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">Protección de datos (WP-31; D-8 y D-9)</th>
+                  <td>Personas naturales y nombres de usuario en los tableros; auditoría y retención</td>
+                  <td>backlog: WP-31, D-8, D-9; ADR 0010 decisión 3</td>
+                  <td><span class="badge high">Bloqueado</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">API del token de inserción</th>
+                  <td>Emitir el token en el backend con RLS por cliente y rol; opción de configuración apagada por defecto</td>
+                  <td>Issue #109; ADR 0010 decisión 1</td>
+                  <td><span class="badge medium">Pendiente</span> (depende de la capacidad)</td>
+                </tr>
+                <tr>
+                  <th scope="row">Modelo semántico y RLS</th>
+                  <td>Construir el modelo en estrella sobre <code>reporting.v1_*</code>, la dimensión de fechas, los parámetros y el rol de seguridad por <code>tenant_id</code></td>
+                  <td>Issue #109; ADR 0010 decisiones 1, 2 y 5</td>
+                  <td><span class="badge medium">Pendiente</span> (puede validarse antes con licencia Pro)</td>
+                </tr>
+                <tr>
+                  <th scope="row">Definiciones de negocio</th>
+                  <td>Umbral de «reciente», si las búsquedas manuales cuentan y cómo se trata Covered/OverLimit. No bloquean las vistas: son parámetros</td>
+                  <td>ADR 0010 «Fuera de alcance»</td>
+                  <td><span class="badge medium">Pendiente</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">Evolución del riesgo (T6)</th>
+                  <td>Guardar el riesgo por búsqueda y definir el alcance</td>
+                  <td>ADR 0010 «Fuera de alcance»</td>
+                  <td><span class="badge high">Bloqueado</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="source-note">La base de datos (esquema <code>reporting</code>, ventanas, exclusiones y borrado lógico) ya está hecha: ver backlog, issue #109.</p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

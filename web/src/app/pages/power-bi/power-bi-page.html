@@ -1,0 +1,22 @@
+<ui-page-header heading="Tableros">
+  <p>Análisis de la cartera de terceros y del uso de Radar, incrustados desde Power BI.</p>
+</ui-page-header>
+
+<p class="alert info mock">
+  Maqueta con datos ficticios: así se verán los tableros cuando se conecte Power BI.
+</p>
+
+<nav class="tabs" aria-label="Tableros">
+  @for (view of views(); track view.slug) {
+    <a
+      [routerLink]="['/tableros', view.slug]"
+      [class.on]="view === current()"
+      [attr.aria-current]="view === current() ? 'page' : null"
+      >{{ view.label }}</a
+    >
+  }
+</nav>
+
+@for (view of [current()]; track view.slug) {
+  <iframe #frame class="mockup" [title]="'Maqueta: ' + view.label" (load)="fit(frame)"></iframe>
+}

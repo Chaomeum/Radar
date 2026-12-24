@@ -1,0 +1,341 @@
+:host {
+  --side-w: 248px;
+  display: grid;
+  grid-template-columns: var(--side-w) minmax(0, 1fr);
+  min-height: 100vh;
+  transition: grid-template-columns 220ms var(--ease-out);
+}
+:host(.rail) {
+  --side-w: 64px;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) 10px;
+  background: var(--side-bg);
+  border-right: 1px solid var(--side-rule);
+  color: var(--text);
+  position: sticky;
+  top: 0;
+  // Sticky ya crea un contexto de apilamiento: sin z-index, el contenido posicionado de la página tapa los paneles.
+  z-index: 30;
+  height: 100vh;
+  overflow: hidden;
+}
+// Al expandir, el contenido conserva su ancho y la columna lo va descubriendo, sin re-maquetar texto a mitad.
+:host(:not(.rail)) .side > * {
+  min-width: calc(248px - 20px);
+}
+.side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 4px 4px 8px 6px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+}
+.brand-text {
+  display: grid;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.brand-text strong {
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.brand-text span {
+  font-size: 0.6875rem;
+  color: var(--muted);
+}
+.logo {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  border: 2.5px solid var(--brand);
+}
+// El punto del radar: lo que se está siguiendo.
+.logo::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.icon-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+.icon-btn:hover,
+.bell[aria-expanded='true'] {
+  background: var(--hover);
+  color: var(--text);
+}
+.icon-btn:active {
+  background: var(--press);
+}
+.icon-btn .ico {
+  width: 18px;
+  height: 18px;
+}
+.topbar,
+.drawer-close {
+  display: none;
+}
+nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 4px -10px 0;
+  padding: 0 10px 8px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  // La barra de desplazamiento aparece solo cuando el puntero está sobre la navegación.
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+nav:hover,
+nav:focus-within {
+  scrollbar-color: var(--border) transparent;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+nav a:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+nav a.active {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 550;
+  box-shadow:
+    0 0 0 1px var(--border),
+    var(--shadow-sm);
+}
+:host-context([data-theme='dark']) nav a.active {
+  background: var(--press);
+  box-shadow: none;
+}
+nav a .label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ico {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.group {
+  flex: none;
+  margin: 14px 8px 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.side-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--side-rule);
+}
+// Unread notifications: the prototype's yellow dot (the count is in the accessible name). Drawn with a border, not a
+// background, so it stays visible in forced-colors mode.
+.bell[data-unread]::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  border: 4px solid var(--brand);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--side-bg);
+}
+main {
+  outline: none;
+  min-width: 0;
+  max-width: 1680px;
+  width: 100%;
+  padding: var(--space-5);
+}
+
+/* Barra reducida (escritorio): solo iconos; el nombre de cada enlace queda para lectores y como tooltip. */
+:host(.rail) {
+  .side {
+    align-items: center;
+    padding-inline: var(--space-2);
+  }
+  .side-head {
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: 4px 0 8px;
+  }
+  .brand {
+    justify-content: center;
+    width: 40px;
+    height: 32px;
+  }
+  .brand-text {
+    display: none;
+  }
+  nav {
+    align-items: center;
+    margin-inline: calc(-1 * var(--space-2));
+    padding-inline: var(--space-2);
+    scrollbar-width: none;
+  }
+  nav a {
+    position: relative;
+    justify-content: center;
+    width: 40px;
+    height: 36px;
+    padding: 0;
+  }
+  nav a .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .group {
+    width: 24px;
+    height: 1px;
+    margin: var(--space-2) 0;
+    overflow: hidden;
+    font-size: 0;
+    background: var(--side-rule);
+  }
+  .side-foot {
+    flex-direction: column;
+    width: 100%;
+  }
+}
+
+/* Pantallas pequeñas: barra superior con el botón de menú y la navegación como panel sobre la página. */
+@media (max-width: 900px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    transition: none;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    min-height: 56px;
+    padding: var(--space-2) var(--space-3);
+    background: var(--side-bg);
+    border-bottom: 1px solid var(--side-rule);
+    color: var(--text);
+  }
+  .topbar .brand {
+    font-size: 0.9375rem;
+  }
+  .side {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 45;
+    width: min(300px, 85vw);
+    height: auto;
+    box-shadow: var(--shadow-dialog);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 220ms var(--ease-out),
+      visibility 0s linear 220ms;
+  }
+  .side.open {
+    transform: none;
+    visibility: visible;
+    transition: transform 220ms var(--ease-out);
+  }
+  :host(:not(.rail)) .side > * {
+    min-width: 0;
+  }
+  .rail-toggle {
+    display: none;
+  }
+  .drawer-close {
+    display: inline-grid;
+  }
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 44;
+    background: var(--scrim);
+  }
+}
+@media (max-width: 600px) {
+  main {
+    padding: var(--space-3);
+  }
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+  nav a {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :host,
+  .side,
+  .side.open {
+    transition: none;
+  }
+}

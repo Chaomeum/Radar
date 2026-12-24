@@ -1,0 +1,222 @@
+{
+  "type": [
+    "object",
+    "null"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": [
+        "string",
+        "integer"
+      ],
+      "pattern": "^-?(?:0|[1-9]\\d*)$"
+    },
+    "messageId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "searchId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "resultId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "screeningRequestId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tenantCode": {
+      "type": "string"
+    },
+    "requestedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "timeoutSeconds": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "maxConcurrency": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "payloadSchemaVersion": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "settings": true
+      },
+      "required": [
+        "code",
+        "timeoutSeconds",
+        "maxConcurrency",
+        "payloadSchemaVersion"
+      ]
+    },
+    "subject": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "enum": [
+            "Company",
+            "Person"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "country": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "taxId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "name"
+      ]
+    },
+    "expiresAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "riskTaxonomy": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "number": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "pattern": "^-?(?:0|[1-9]\\d*)$"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "definition": {
+            "type": "string"
+          },
+          "defaultSeverity": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "language": {
+                  "type": "string"
+                },
+                "term": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "language",
+                "term"
+              ]
+            }
+          }
+        },
+        "required": [
+          "number",
+          "code",
+          "name",
+          "definition",
+          "defaultSeverity"
+        ]
+      }
+    },
+    "previous": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "retrievedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "payloadSchemaVersion": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "payload": true,
+        "mode": {
+          "enum": [
+            "Off",
+            "Shadow",
+            "On"
+          ]
+        }
+      },
+      "required": [
+        "retrievedAt",
+        "payloadSchemaVersion",
+        "payload",
+        "mode"
+      ]
+    }
+  },
+  "required": [
+    "messageId",
+    "searchId",
+    "resultId",
+    "screeningRequestId",
+    "tenantCode",
+    "requestedAt",
+    "source",
+    "subject"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SearchRequestedMessage"
+}

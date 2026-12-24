@@ -1,0 +1,114 @@
+<header class="page-head">
+  <div>
+    <h1>Configuración</h1>
+    <p>Preferencias personales. Se aplican al cambiarlas y se guardan en este navegador.</p>
+  </div>
+</header>
+
+<div class="settings">
+  @if (auth.me(); as me) {
+    <section class="block" aria-labelledby="set-cuenta">
+      <h2 id="set-cuenta">Cuenta</h2>
+      <p>Tus datos vienen de Microsoft Entra ID. Para cambiarlos, hazlo allí.</p>
+      <dl class="card rows">
+        <div class="row">
+          <dt>Nombre</dt>
+          <dd>{{ me.displayName || '—' }}</dd>
+        </div>
+        <div class="row">
+          <dt>Correo</dt>
+          <dd>{{ me.email }}</dd>
+        </div>
+        <div class="row">
+          <dt>Rol</dt>
+          <dd>
+            {{ role() }}
+            @if (auth.isClient()) {
+              · {{ me.tenants?.length ?? 0 }}
+              {{ me.tenants?.length === 1 ? 'cliente asignado' : 'clientes asignados' }}
+            }
+          </dd>
+        </div>
+      </dl>
+    </section>
+  }
+
+  <section class="block" aria-labelledby="set-apariencia">
+    <h2 id="set-apariencia">Apariencia</h2>
+    <p>Solo afecta a este navegador.</p>
+    <div class="card rows">
+      <fieldset class="themes">
+        <legend class="sr-only">Tema</legend>
+        @for (t of themes; track t.value) {
+          <label class="theme">
+            <input
+              type="radio"
+              name="theme"
+              [value]="t.value"
+              [checked]="prefs.theme() === t.value"
+              (change)="prefs.setTheme(t.value)"
+            />
+            <span [class]="'mini ' + t.value" aria-hidden="true">
+              <span class="s"><i></i><i></i><i></i></span>
+              <span class="m"><i></i><i></i><i></i></span>
+            </span>
+            {{ t.label }}
+          </label>
+        }
+      </fieldset>
+      <div class="row">
+        <span class="txt">
+          <strong id="set-rail">Barra lateral contraída</strong>
+          <span>Solo en pantallas anchas. También con la tecla <kbd>[</kbd>.</span>
+        </span>
+        <ui-switch
+          label="Barra lateral contraída"
+          [checked]="prefs.rail()"
+          (checkedChange)="prefs.setRail($event)"
+        />
+      </div>
+    </div>
+  </section>
+
+  @if (choosesContext()) {
+    <section class="block" aria-labelledby="set-entrar">
+      <h2 id="set-entrar">Al entrar</h2>
+      <p>Qué ves al abrir Radar.</p>
+      <fieldset class="choices">
+        <legend class="sr-only">Al entrar</legend>
+        <label class="choice">
+          <input
+            type="radio"
+            name="start"
+            [checked]="!prefs.rememberContext()"
+            (change)="prefs.setRememberContext(false)"
+          />
+          <span>
+            <strong>Elegir cada vez</strong>
+            <span>Empiezas eligiendo aplicación y cliente.</span>
+          </span>
+        </label>
+        <label class="choice">
+          <input
+            type="radio"
+            name="start"
+            [checked]="prefs.rememberContext()"
+            (change)="prefs.setRememberContext(true)"
+          />
+          <span>
+            <strong>El último que usé</strong>
+            <span>Entras directo al último cliente con el que trabajaste.</span>
+          </span>
+        </label>
+      </fieldset>
+    </section>
+  }
+
+  <section class="block" aria-labelledby="set-atajos">
+    <h2 id="set-atajos">Atajos de teclado</h2>
+    <p>Funcionan en todo el portal, salvo mientras escribes.</p>
+    <div class="card">
+      <app-shortcut-list />
+    </div>
+  </section>
+</div>

@@ -1,0 +1,207 @@
+/* Fijo junto al botón, por encima de la página; así escapa del recorte de la barra lateral. */
+.who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+.who strong {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who > span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--avatar-bg);
+  color: var(--avatar-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  overflow: hidden;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ico {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.avatar.lg {
+  width: 40px;
+  height: 40px;
+  font-size: 0.8125rem;
+}
+
+.me {
+  position: fixed;
+  z-index: 50;
+  width: 280px;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow:
+    0 0 0 1px var(--pop-ring),
+    var(--pop-shadow);
+  transform-origin: bottom left;
+  animation: pop-in 180ms var(--ease-out);
+  outline: none;
+}
+.me.side {
+  transform-origin: left bottom;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(4px);
+  }
+}
+.me-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px 10px;
+}
+.me-head .who strong {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.me-head .email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.me-head .role {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 18px;
+}
+.sep {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--border);
+}
+.mi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.mi:hover {
+  background: var(--hover);
+}
+.mi .ico {
+  color: var(--muted);
+}
+.mi .end {
+  margin-left: auto;
+}
+.mi.row {
+  justify-content: space-between;
+  cursor: default;
+}
+.mi.row:hover {
+  background: transparent;
+}
+.mi-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Tema: grupo segmentado con una pastilla que se desliza a la opción elegida. */
+.seg {
+  position: relative;
+  display: inline-grid;
+  grid-auto-columns: 30px;
+  grid-auto-flow: column;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.seg-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 30px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--border),
+    var(--shadow-sm);
+  translate: calc(var(--seg-i, 0) * 30px) 0;
+  transition: translate 220ms var(--ease-out);
+}
+.seg button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.seg button:hover,
+.seg button[aria-checked='true'] {
+  color: var(--text);
+}
+.seg .ico {
+  color: inherit;
+  width: 15px;
+  height: 15px;
+}
+
+@media (max-width: 600px) {
+  .mi {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seg-thumb {
+    transition: none;
+  }
+  .me {
+    animation: none;
+  }
+}

@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="TngTech.ArchUnitNET.xUnit" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Architecture\FileLayoutKnown.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Architecture\SpanishLiteralsAllowed.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Radar.Api\Radar.Api.csproj" />
+    <ProjectReference Include="..\..\src\Radar.Contracts\Radar.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Radar.Execution\Radar.Execution.csproj" />
+    <ProjectReference Include="..\..\src\Radar.Sources\Radar.Sources.csproj" />
+    <ProjectReference Include="..\..\src\Radar.Worker\Radar.Worker.csproj" />
+  </ItemGroup>
+
+</Project>

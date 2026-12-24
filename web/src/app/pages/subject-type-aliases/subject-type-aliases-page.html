@@ -1,0 +1,172 @@
+<ui-page-header heading="Mapeo de tipos">
+  <p>
+    Radar siempre acepta <code>Company</code> y <code>Person</code> en el campo
+    <code>type</code> del sujeto. Si tu aplicación usa otras palabras, regístralas aquí: Radar las
+    traduce cuando llega la solicitud y el resto del sistema (búsquedas, resultados, webhooks) sigue
+    viendo solo <code>Company</code> y <code>Person</code>.
+  </p>
+  <ui-toolbar actions>
+    <button type="button" class="btn primary" (click)="startNew()">
+      <ui-icon name="add" /> Agregar alias
+    </button>
+  </ui-toolbar>
+</ui-page-header>
+
+@if (error(); as failure) {
+  <app-error-banner [error]="failure" [retryable]="true" (retry)="load()" />
+}
+@if (notice(); as message) {
+  <div class="alert info" role="status">{{ message }}</div>
+}
+
+<section class="example" aria-labelledby="alias-example-title">
+  <h2 id="alias-example-title" class="card-title">Ejemplo</h2>
+  <p class="hint">
+    Con el alias «Persona Natural» → Persona natural, esta solicitud se acepta como
+    <code>Person</code>. Mayúsculas, tildes, espacios y símbolos no importan.
+  </p>
+  <pre>
+"subject": {{ '{' }} "type": "Persona Natural", "name": "Ana Pérez", "country": "PE" {{ '}' }}</pre>
+</section>
+
+@if (loading()) {
+  <ui-empty-state [live]="true">Cargando alias…</ui-empty-state>
+} @else {
+  <div class="table-card">
+    <h2 id="aliases-title" class="card-title">Alias registrados</h2>
+    <div class="card-tools">
+      <div class="field filter">
+        <label for="alias-filter">Se interpreta como</label>
+        <select
+          id="alias-filter"
+          [value]="filter()"
+          (change)="setFilter($any($event.target).value)"
+        >
+          <option value="">Todos</option>
+          @for (t of types; track t) {
+            <option [value]="t">{{ typeLabels[t] }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    @if (!rows().length) {
+      <ui-empty-state>
+        @if (items().length) {
+          Ningún alias se interpreta como {{ typeLabels[filter() || 'Person'] }}.
+        } @else {
+          <p>Aún no hay alias: Radar solo acepta <code>Company</code> y <code>Person</code>.</p>
+          <button type="button" class="btn primary" (click)="startNew()">
+            <ui-icon name="add" /> Agregar el primer alias
+          </button>
+        }
+      </ui-empty-state>
+    } @else {
+      <div class="scroll">
+        <table aria-labelledby="aliases-title">
+          <thead>
+            <tr>
+              <th scope="col">Valor recibido</th>
+              <th scope="col">Se interpreta como</th>
+              <th scope="col">Actualizado</th>
+              <th scope="col" class="actions">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of page().rows; track item.id) {
+              <tr>
+                <th scope="row">
+                  <button type="button" class="cell-link" (click)="startEdit(item)">
+                    {{ item.alias }}
+                  </button>
+                </th>
+                <td>
+                  {{ typeLabels[item.type] }} <small class="hint">({{ item.type }})</small>
+                </td>
+                <td>{{ formatDate(item.updatedAt) }}</td>
+                <td class="actions">
+                  <ui-row-actions [label]="'Acciones de ' + item.alias">
+                    <ui-row-action
+                      icon="edit"
+                      label="Editar"
+                      [ariaLabel]="'Editar ' + item.alias"
+                      (run)="startEdit(item)"
+                    />
+                    <ui-row-action
+                      icon="delete"
+                      label="Eliminar"
+                      [ariaLabel]="'Eliminar ' + item.alias"
+                      (run)="remove(item)"
+                    />
+                  </ui-row-actions>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <ui-pager
+        [label]="page().label"
+        [page]="page().page"
+        [pages]="page().pages"
+        [size]="page().size"
+        (sizeChange)="paging.setSize('aliases', $event)"
+        (step)="paging.step('aliases', $event, page())"
+      />
+    }
+  </div>
+}
+
+@if (editing()) {
+  <ui-dialog
+    [drawer]="true"
+    [label]="isNew() ? 'Agregar alias' : 'Editar alias'"
+    (closed)="close()"
+  >
+    <div class="panel-head">
+      <h2>{{ isNew() ? 'Agregar alias' : 'Editar alias' }}</h2>
+    </div>
+    <form class="panel-body form" (ngSubmit)="save()">
+      @if (formError(); as message) {
+        <div class="alert error" role="alert">{{ message }}</div>
+      }
+      <div class="field">
+        <label for="alias-value">Valor recibido</label>
+        <input
+          id="alias-value"
+          name="aliasValue"
+          [ngModel]="alias()"
+          (ngModelChange)="alias.set($event)"
+          [maxlength]="maxLength"
+          placeholder="Persona Natural"
+          autocomplete="off"
+          aria-describedby="alias-hint"
+          [attr.aria-invalid]="keyProblem() ? 'true' : null"
+        />
+        <span class="hint" id="alias-hint">
+          @if (keyProblem(); as problem) {
+            {{ problem }}
+          } @else if (key()) {
+            Se normaliza como «{{ key() }}».
+          } @else {
+            Tal como lo envía la aplicación; se ignoran mayúsculas, tildes, espacios y símbolos.
+          }
+        </span>
+      </div>
+      <div class="field">
+        <label for="alias-type">Se interpreta como</label>
+        <select id="alias-type" name="aliasType" [(ngModel)]="type">
+          <option value="" disabled>Elige un tipo</option>
+          @for (t of types; track t) {
+            <option [value]="t">{{ typeLabels[t] }} ({{ t }})</option>
+          }
+        </select>
+      </div>
+      <div class="bar">
+        <button type="button" class="btn" (click)="close()">Cancelar</button>
+        <button type="submit" class="btn primary" [disabled]="!canSave() || saving()">
+          Guardar
+        </button>
+      </div>
+    </form>
+  </ui-dialog>
+}

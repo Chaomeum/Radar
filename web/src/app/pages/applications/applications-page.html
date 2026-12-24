@@ -1,0 +1,165 @@
+<ui-page-header heading="Aplicaciones">
+  <p>
+    Maestro de las aplicaciones que pueden conectarse a Radar. Desde Clientes y fuentes se elige una
+    de ellas para dar de alta a sus clientes.
+  </p>
+  <ui-toolbar actions>
+    <button type="button" class="btn primary" (click)="startNew()">
+      <ui-icon name="add" /> Nueva aplicación
+    </button>
+  </ui-toolbar>
+</ui-page-header>
+
+@if (error(); as failure) {
+  <app-error-banner [error]="failure" [retryable]="true" (retry)="load()" />
+}
+@if (notice(); as message) {
+  <div class="alert info" role="status">{{ message }}</div>
+}
+
+@if (loading()) {
+  <ui-empty-state [live]="true">Cargando aplicaciones…</ui-empty-state>
+} @else {
+  <div class="table-card">
+    <h2 id="apps-title" class="card-title">Aplicaciones</h2>
+    <div class="card-tools">
+      <ui-search-box
+        label="Buscar aplicaciones"
+        placeholder="Buscar por nombre o código"
+        inputId="app-search"
+        [value]="query()"
+        (valueChange)="setQuery($event)"
+      />
+    </div>
+    @if (!rows().length) {
+      <ui-empty-state>No hay aplicaciones con esa búsqueda.</ui-empty-state>
+    } @else {
+      <div class="scroll">
+        <table aria-labelledby="apps-title">
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Nombre</th>
+              <th scope="col">Descripción</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="actions">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (app of page().rows; track app.code) {
+              <tr>
+                <td><code>{{ app.code }}</code></td>
+                <th scope="row">
+                  <button type="button" class="cell-link named" (click)="startEdit(app)">
+                    <span class="swatch" aria-hidden="true" [style.--cover]="cover(app.code, app.color)"></span>
+                    {{ app.name }}
+                  </button>
+                </th>
+                <td class="wrap">{{ app.description || '—' }}</td>
+                <td class="state">
+                  <ui-switch
+                    [label]="'Aplicación ' + app.name + ' activa'"
+                    [checked]="isActive(app)"
+                    [disabled]="toggling().has(app.code)"
+                    (checkedChange)="toggle(app, $event)"
+                  >
+                    {{ isActive(app) ? 'Activa' : 'Inactiva' }}
+                  </ui-switch>
+                </td>
+                <td class="actions">
+                  <ui-row-actions [label]="'Acciones de ' + app.name">
+                    <ui-row-action
+                      icon="edit"
+                      label="Editar"
+                      [ariaLabel]="'Editar ' + app.name"
+                      (run)="startEdit(app)"
+                    />
+                    <ui-row-action
+                      icon="key"
+                      label="Claves de API"
+                      [ariaLabel]="'Claves de API de ' + app.name"
+                      (run)="keysFor.set(app)"
+                    />
+                  </ui-row-actions>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <ui-pager
+        [label]="page().label"
+        [page]="page().page"
+        [pages]="page().pages"
+        [size]="page().size"
+        (sizeChange)="paging.setSize('apps', $event)"
+        (step)="paging.step('apps', $event, page())"
+      />
+    }
+  </div>
+}
+
+@if (editing()) {
+  <ui-dialog [drawer]="true" [label]="isNew() ? 'Nueva aplicación' : 'Editar aplicación'" (closed)="close()">
+    <div class="panel-head">
+      <h2>{{ isNew() ? 'Nueva aplicación' : 'Editar aplicación' }}</h2>
+    </div>
+    <form class="panel-body form" (ngSubmit)="save()">
+      <div class="field">
+        <label for="app-name">Nombre</label>
+        <input id="app-name" name="appName" [(ngModel)]="name" maxlength="200" placeholder="Forensic Hub" />
+      </div>
+      <div class="field">
+        <label for="app-code">Código</label>
+        <input
+          id="app-code"
+          name="appCode"
+          [(ngModel)]="code"
+          [readOnly]="!isNew()"
+          maxlength="50"
+          placeholder="forensic-hub"
+          autocomplete="off"
+        />
+        <span class="hint">
+          @if (isNew()) {
+            Minúsculas, números y guiones. No se puede cambiar después.
+          } @else {
+            El código no se puede cambiar.
+          }
+        </span>
+      </div>
+      <div class="field">
+        <label for="app-description">Descripción</label>
+        <textarea id="app-description" name="appDescription" [(ngModel)]="description" rows="3" maxlength="500"></textarea>
+      </div>
+      <fieldset class="colors" aria-describedby="app-color-hint">
+        <legend>Color</legend>
+        <div class="color-grid">
+          <label class="color">
+            <input type="radio" name="appColor" value="" [(ngModel)]="color" />
+            <span class="swatch" aria-hidden="true" [style.--cover]="cover(code, null)"></span>
+            Automático
+          </label>
+          @for (option of colors; track option.key) {
+            <label class="color">
+              <input type="radio" name="appColor" [value]="option.key" [(ngModel)]="color" />
+              <span class="swatch" aria-hidden="true" [style.--cover]="cover(code, option.key)"></span>
+              {{ option.label }}
+            </label>
+          }
+        </div>
+        <span class="hint" id="app-color-hint">
+          Tiñe la tarjeta de contexto y los sellos de sus clientes. «Automático» lo deriva del código.
+        </span>
+      </fieldset>
+      <div class="bar">
+        <button type="button" class="btn" (click)="close()">Cancelar</button>
+        <button type="submit" class="btn primary" [disabled]="!canSave() || saving()">Guardar</button>
+      </div>
+    </form>
+  </ui-dialog>
+}
+
+@if (keysFor(); as target) {
+  <app-application-api-keys [code]="target.code" [name]="target.name" (closed)="keysFor.set(null)" />
+}

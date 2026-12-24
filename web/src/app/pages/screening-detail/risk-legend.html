@@ -1,0 +1,102 @@
+<div class="legend">
+  <section class="rule">
+    <h4>{{ ruleTitle }}</h4>
+    @for (block of rule; track block.heading) {
+      <h5>{{ block.heading }}</h5>
+      <ul>
+        @for (item of block.items; track item) {
+          <li>{{ item }}</li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section>
+    <h4>Nivel de riesgo</h4>
+    <p class="muted small">
+      Qué tan grave es el hecho. El nivel de toda la búsqueda es el más alto de sus hallazgos.
+    </p>
+    <div class="table-wrap">
+      <!-- no-pager: leyenda estática de 4 filas -->
+      <table class="grid" aria-label="Nivel de riesgo">
+        <thead>
+          <tr>
+            <th scope="col">Nivel</th>
+            <th scope="col">Qué significa</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of levels; track l.key) {
+            <tr>
+              <td>
+                <span class="badge" [class]="l.tone">{{ l.label }}</span>
+              </td>
+              <td>{{ l.description }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h4>Categoría de riesgo</h4>
+    <p class="muted small">Tipo de hecho adverso, según la taxonomía de Radar.</p>
+    <div class="table-wrap">
+      <table class="grid" aria-label="Categoría de riesgo">
+        <thead>
+          <tr>
+            <th scope="col">Categoría</th>
+            <th scope="col">Definición</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of categoriesPage().rows; track c.code) {
+            <tr>
+              <td>
+                <span class="badge">{{ c.name }}</span>
+              </td>
+              <td>{{ c.definition }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <ui-pager
+      [label]="categoriesPage().label"
+      [page]="categoriesPage().page"
+      [pages]="categoriesPage().pages"
+      [size]="categoriesPage().size"
+      (sizeChange)="paging.setSize('categories', $event)"
+      (step)="paging.step('categories', $event, categoriesPage())"
+    />
+  </section>
+
+  <section>
+    <h4>Rol en la nota</h4>
+    <p class="muted small">Qué papel tiene el tercero en lo que cuenta la nota (5 posibles).</p>
+    <div class="table-wrap">
+      <!-- no-pager: leyenda estática de 5 filas -->
+      <table class="grid" aria-label="Rol en la nota">
+        <thead>
+          <tr>
+            <th scope="col">Rol</th>
+            <th scope="col">Qué significa</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of involvements; track r.key) {
+            <tr>
+              <td>
+                <span class="badge">{{ r.label }}</span>
+              </td>
+              <td>{{ r.description }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="relevance muted small">{{ relevanceExplanation }}</p>
+</div>

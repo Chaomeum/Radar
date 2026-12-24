@@ -1,0 +1,243 @@
+<div
+  class="ctx"
+  role="dialog"
+  [id]="panelId()"
+  [attr.aria-label]="ey() ? 'Cambiar de aplicación o cliente' : 'Cambiar de cliente'"
+  [class.narrow]="!ey()"
+  [class.mobile]="place().mobile"
+  [class.searching]="!columns()"
+  [style]="style()"
+  (focusout)="onFocusOut($event)"
+>
+  <div class="ctx-search">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m20 20-4.2-4.2M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z" />
+    </svg>
+    <input
+      type="text"
+      role="combobox"
+      aria-expanded="true"
+      aria-autocomplete="list"
+      autocomplete="off"
+      spellcheck="false"
+      [attr.aria-label]="ey() ? 'Buscar aplicación o cliente' : 'Buscar cliente'"
+      [attr.aria-controls]="listbox()"
+      [attr.aria-activedescendant]="activeId()"
+      [placeholder]="ey() ? 'Buscar aplicación o cliente…' : 'Buscar cliente…'"
+      [value]="query()"
+      (input)="onInput($any($event.target).value)"
+      (keydown)="onKey($event)"
+    />
+    <kbd aria-hidden="true">Esc</kbd>
+  </div>
+
+  @if (recents().length && columns()) {
+    <div class="ctx-recent" role="group" aria-label="Recientes">
+      @for (r of recents(); track r.app.code + '/' + r.client.code) {
+        <button type="button" class="chip-opt" (click)="choose(r.app.code, r.client.code)">
+          <span class="badge sm" [style.--cover]="cover(r.app)">
+            <ui-seal [code]="r.client.code" [logo]="logo(r.client)" />
+          </span>
+          {{ r.client.name }}
+          <span class="meta">{{ r.app.name }}</span>
+        </button>
+      }
+    </div>
+  }
+
+  <div class="ctx-body">
+    @if (columns()) {
+      <div class="ctx-cols">
+        <div class="ctx-col apps">
+          <div class="ctx-label" [id]="panelId() + '-apps-label'">
+            <span>Aplicaciones</span><span>{{ apps().length }}</span>
+          </div>
+          <div
+            role="listbox"
+            class="app-list"
+            [id]="panelId() + '-apps'"
+            [attr.aria-labelledby]="panelId() + '-apps-label'"
+          >
+            @for (a of apps(); track a.code; let i = $index) {
+              <div
+                class="opt"
+                role="option"
+                [id]="optionId('a', i)"
+                [attr.aria-selected]="a.code === tenant.project()"
+                [class.previewed]="a.code === preview()"
+                [class.active]="column() === 'apps' && i === appIndex()"
+                (pointermove)="hoverApp(i)"
+                (click)="openApp(i)"
+              >
+                <span class="swatch" [style.--cover]="cover(a)"></span>
+                <span class="grow"
+                  ><span>{{ a.name }}</span></span
+                >
+                <span class="count" [attr.aria-label]="a.tenants.length + ' clientes'">{{
+                  a.tenants.length
+                }}</span>
+                <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m9 6 6 6-6 6" />
+                </svg>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="ctx-col">
+          @if (previewApp(); as a) {
+            @if (a.tenants.length) {
+              <div class="ctx-label" [id]="panelId() + '-clients-label'">
+                <span class="clip">Clientes de {{ a.name }}</span>
+                <span class="ctx-label-end">
+                  <span>{{ a.tenants.length }}</span>
+                  @if (admin()) {
+                    <a
+                      class="ctx-add"
+                      routerLink="/clientes"
+                      [queryParams]="{ agregar: a.code }"
+                      [attr.aria-label]="'Agregar cliente a ' + a.name"
+                      (click)="closed.emit(false)"
+                    >
+                      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                      Agregar
+                    </a>
+                  }
+                </span>
+              </div>
+              <div
+                role="listbox"
+                [id]="panelId() + '-clients'"
+                [attr.aria-labelledby]="panelId() + '-clients-label'"
+              >
+                @for (c of a.tenants; track c.code; let i = $index) {
+                  <div
+                    class="opt"
+                    role="option"
+                    [id]="optionId('c', i)"
+                    [attr.aria-selected]="isCurrent(a, c.code)"
+                    [class.active]="column() === 'clients' && i === clientIndex()"
+                    (click)="choose(a.code, c.code)"
+                  >
+                    <span class="badge" [style.--cover]="cover(a)">
+                      <ui-seal [code]="c.code" [logo]="logo(c)" />
+                    </span>
+                    <span class="grow">
+                      <span>{{ c.name }}</span>
+                      <span class="meta"
+                        ><code>{{ c.code }}</code></span
+                      >
+                    </span>
+                    @if (isCurrent(a, c.code)) {
+                      <svg class="ico check" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m5 12 4.5 4.5L19 7" />
+                      </svg>
+                    }
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="ctx-empty">
+                <span class="swatch lg" [style.--cover]="cover(a)"></span>
+                <strong>{{ a.name }} no tiene clientes</strong>
+                @if (admin()) {
+                  <span>Agrega uno para empezar a trabajar en esta aplicación.</span>
+                  <a
+                    class="btn"
+                    routerLink="/clientes"
+                    [queryParams]="{ agregar: a.code }"
+                    (click)="closed.emit(false)"
+                    >Agregar cliente</a
+                  >
+                } @else {
+                  <span>Pide a un administrador que agregue uno.</span>
+                }
+              </div>
+            }
+          } @else {
+            <div class="ctx-empty"><strong>No hay aplicaciones</strong></div>
+          }
+        </div>
+      </div>
+    } @else if (hits().length) {
+      <div role="listbox" class="ctx-list" aria-label="Resultados" [id]="panelId() + '-hits'">
+        @for (h of hits(); track $index; let i = $index) {
+          @if (ey() && (i === 0 || hits()[i - 1].kind !== h.kind)) {
+            <div class="ctx-label" role="presentation">
+              <span>{{ h.kind === 'client' ? 'Clientes' : 'Aplicaciones' }}</span>
+            </div>
+          }
+          <div
+            class="opt"
+            role="option"
+            [id]="optionId('h', i)"
+            [attr.aria-selected]="h.kind === 'client' && isCurrent(h.app, h.client.code)"
+            [class.active]="i === hitIndex()"
+            (click)="pickHit(h)"
+          >
+            @if (h.kind === 'client') {
+              <span class="badge" [style.--cover]="cover(h.app)">
+                <ui-seal [code]="h.client.code" [logo]="logo(h.client)" />
+              </span>
+              <span class="grow">
+                <span
+                  ><ng-container *ngTemplateOutlet="hl; context: { $implicit: h.client.name }"
+                /></span>
+                <span class="meta">
+                  @if (ey()) {
+                    <ng-container *ngTemplateOutlet="hl; context: { $implicit: h.app.name }" /> ·
+                    <code
+                      ><ng-container *ngTemplateOutlet="hl; context: { $implicit: h.client.code }"
+                    /></code>
+                  } @else {
+                    {{ h.app.name }}
+                  }
+                </span>
+              </span>
+              @if (isCurrent(h.app, h.client.code)) {
+                <svg class="ico check" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m5 12 4.5 4.5L19 7" />
+                </svg>
+              }
+            } @else {
+              <span class="swatch" [style.--cover]="cover(h.app)"></span>
+              <span class="grow">
+                <span
+                  ><ng-container *ngTemplateOutlet="hl; context: { $implicit: h.app.name }"
+                /></span>
+                <span class="meta">{{ h.app.tenants.length }} clientes</span>
+              </span>
+              <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="ctx-empty">
+        <strong>Nada coincide con «{{ query().trim() }}»</strong>
+        <span>Prueba con el nombre o el código del cliente.</span>
+      </div>
+    }
+  </div>
+
+  <div class="ctx-foot">
+    <div class="hints" aria-hidden="true">
+      <span><kbd>↑</kbd><kbd>↓</kbd>moverse</span>
+      @if (columns()) {
+        <span><kbd>←</kbd><kbd>→</kbd>columnas</span>
+      }
+      <span><kbd>↵</kbd>entrar</span>
+    </div>
+    @if (admin()) {
+      <a routerLink="/clientes" (click)="closed.emit(false)">Administrar clientes</a>
+    }
+  </div>
+</div>
+
+<!-- Una sola línea a propósito: cualquier espacio partiría la palabra resaltada. -->
+<!-- prettier-ignore -->
+<ng-template #hl let-text>@let m = mark(text, query());{{ m.pre }}@if (m.hit) {<mark>{{ m.hit }}</mark>}{{ m.post }}</ng-template>

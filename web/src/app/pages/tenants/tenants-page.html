@@ -1,0 +1,345 @@
+<ui-page-header heading="Clientes y fuentes">
+  <p>
+    Cada proyecto actúa por sus clientes. Elige un cliente para definir qué fuentes se consultan
+    cuando se le busca desde ese proyecto.
+  </p>
+  <ui-toolbar actions>
+    <button type="button" class="btn primary" (click)="startAddClient()">
+      <ui-icon name="add" /> Nuevo cliente
+    </button>
+  </ui-toolbar>
+</ui-page-header>
+
+@if (error(); as failure) {
+  <app-error-banner [error]="failure" [retryable]="true" (retry)="retry()" />
+}
+@if (notice(); as message) {
+  <div class="alert info" role="status">{{ message }}</div>
+}
+
+@if (loading()) {
+  <ui-empty-state [live]="true">Cargando proyectos…</ui-empty-state>
+} @else {
+  <ui-filter-bar>
+    <ui-search-box
+      label="Buscar cliente"
+      placeholder="Buscar cliente o código..."
+      inputId="tenant-search"
+      [value]="query()"
+      (valueChange)="setQuery($event)"
+    />
+    <div class="project-filter">
+      <label for="tenant-app">Proyecto</label>
+      <select
+        id="tenant-app"
+        [value]="filterApp()"
+        (change)="setFilterApp($any($event.target).value)"
+      >
+        <option value="">Todos los proyectos</option>
+        @for (app of applications(); track app.code) {
+          <option [value]="app.code">{{ app.name }}</option>
+        }
+      </select>
+    </div>
+  </ui-filter-bar>
+  <div class="table-card">
+    @if (!groups().length) {
+      <ui-empty-state>No hay clientes con esos filtros.</ui-empty-state>
+    } @else {
+      <div class="scroll">
+        <table aria-label="Clientes por proyecto">
+          <thead>
+            <tr>
+              <th scope="col">Cliente</th>
+              <th scope="col">Código</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Fuentes</th>
+            </tr>
+          </thead>
+          @for (group of groupsPage().rows; track group.app.code) {
+            <tbody>
+              <tr class="group">
+                <th scope="rowgroup" colspan="4">
+                  <div class="group-head">
+                    <button
+                      type="button"
+                      class="toggle"
+                      [attr.aria-expanded]="isOpen(group.app.code)"
+                      [attr.aria-controls]="'group-' + group.app.code"`n                      [disabled]="!!query().trim()"
+                      (click)="toggleGroup(group.app.code)"
+                    >
+                      <span class="chevron" aria-hidden="true">›</span>
+                      <strong class="project-node">{{ group.app.name }}</strong>
+                    </button>
+                    <code>{{ group.app.code }}</code>
+                    <span class="muted">
+                      {{ group.app.tenants.length }}
+                      {{ group.app.tenants.length === 1 ? 'cliente' : 'clientes' }}
+                    </span>
+                    <span class="badge" [class.success]="group.app.isActive">{{
+                      group.app.isActive ? 'Activo' : 'Inactivo'
+                    }}</span>
+                    <span class="group-actions">
+                      <a
+                        class="btn"
+                        routerLink="/aplicaciones"
+                        [queryParams]="{ claves: group.app.code }"
+                        [attr.aria-label]="'Claves de API de ' + group.app.name"
+                      >
+                        <ui-icon name="key" /> Claves de API
+                      </a>
+                      <button
+                        type="button"
+                        class="btn"
+                        [attr.aria-label]="'Editar proyecto ' + group.app.name"
+                        (click)="openProject(group.app)"
+                      >
+                        <ui-icon name="edit" /> Editar
+                      </button>
+                    </span>
+                  </div>
+                </th>
+              </tr>
+            </tbody>
+            <tbody [id]="'group-' + group.app.code" [hidden]="!isOpen(group.app.code)">
+              @for (client of group.clients; track client.code) {
+                <tr>
+                  <td>
+                    <button
+                      type="button"
+                      class="cell-link client-node"
+                      (click)="openClient(group.app, client)"
+                    >
+                      <strong>{{ client.name }}</strong>
+                    </button>
+                  </td>
+                  <td class="muted">
+                    <code>{{ client.code }}</code>
+                  </td>
+                  <td>
+                    <span class="badge" [class.success]="client.isActive">{{
+                      client.isActive ? 'Activo' : 'Inactivo'
+                    }}</span>
+                  </td>
+                  <td>
+                    @if (activeCount(client); as n) {
+                      {{ n }} de {{ sources().length }}
+                    } @else {
+                      <span class="badge danger">Sin fuentes</span>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td class="muted" colspan="4">
+                    Sin clientes
+                    <button type="button" class="btn" (click)="startAddClient(group.app)">
+                      <ui-icon name="add" /> Agregar cliente
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          }
+        </table>
+      </div>
+      <ui-pager
+        [label]="groupsPage().label"
+        [page]="groupsPage().page"
+        [pages]="groupsPage().pages"
+        [size]="groupsPage().size"
+        (sizeChange)="paging.setSize('clients', $event)"
+        (step)="paging.step('clients', $event, groupsPage())"
+      />
+    }
+  </div>
+  @if (drawer()) {
+    <ui-dialog [drawer]="true" label="Edición" (closed)="closeDrawer()">
+      @switch (mode()) {
+        @case ('addClient') {
+          <app-add-client-form
+            [applications]="activeApplications()"
+            [appCode]="selectedApp()?.code ?? ''"
+            (appCodeChange)="pickApplication($event)"
+            [available]="availableTenants()"
+            [(name)]="newName"
+            [(code)]="newCode"
+            [(existingCode)]="existingCode"
+            [codeValid]="codeValid()"
+            [canSubmit]="canAddClient()"
+            [busy]="busy()"
+            (submitted)="addClient()"
+          />
+        }
+        @default {
+          @if (selectedClient(); as client) {
+            <div class="panel-head">
+              <p class="crumb">
+                {{ selectedApp()?.name }} <span aria-hidden="true">›</span> Cliente
+              </p>
+              <div class="title-row">
+                <div class="field grow">
+                  <label for="name" class="sr">Nombre del cliente</label>
+                  <input
+                    id="name"
+                    class="title-input"
+                    name="name"
+                    [(ngModel)]="name"
+                    maxlength="200"
+                  />
+                </div>
+                <label class="switch">
+                  <input type="checkbox" name="isActive" [(ngModel)]="isActive" />
+                  <span>Activo</span>
+                </label>
+              </div>
+              <div class="idcard">
+                <span class="idlabel">Código del cliente</span>
+                <code>{{ client.code }}</code>
+                <button type="button" class="link" (click)="copy(client.code)">
+                  {{ copied() === client.code ? 'Copiado' : 'Copiar' }}
+                </button>
+                <span class="idhint"
+                  >Es el valor que el proyecto envía en <code>X-Radar-Tenant</code>.</span
+                >
+              </div>
+            </div>
+
+            <div class="panel-body">
+              <app-client-logo
+                [code]="client.code"
+                [name]="client.name"
+                [app]="selectedApp()"
+                [tenants]="tenants()"
+                (changed)="logoChanged($event)"
+              />
+              <fieldset>
+                <legend>
+                  Fuentes de este cliente en {{ selectedApp()?.name }}
+                  <span class="counter">{{ chosen().size }} de {{ sources().length }}</span>
+                </legend>
+                <ui-source-picker [sources]="sources()" [(chosen)]="chosen" [showChips]="false" />
+                @if (chosen().size) {
+                  <table class="picked" aria-label="Fuentes seleccionadas">
+                    <thead>
+                      <tr>
+                        <th scope="col">Código</th>
+                        <th scope="col">Fuente</th>
+                        <th scope="col">Categoría</th>
+                        <th scope="col">Ámbito</th>
+                        <th scope="col"></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (source of pickedPage().rows; track source.code) {
+                        <tr>
+                          <td>
+                            <code>{{ source.code }}</code>
+                          </td>
+                          <td>{{ source.name }}</td>
+                          <td>{{ category(source) }}</td>
+                          <td>{{ source.country | countryName }}</td>
+                          <td>
+                            <button
+                              type="button"
+                              class="x"
+                              [attr.aria-label]="'Quitar ' + source.name"
+                              (click)="chosen.set(toggle(chosen(), source.code))"
+                            >
+                              ×
+                            </button>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                  <ui-pager
+                    [label]="pickedPage().label"
+                    [page]="pickedPage().page"
+                    [pages]="pickedPage().pages"
+                    [size]="pickedPage().size"
+                    (sizeChange)="paging.setSize('picked', $event)"
+                    (step)="paging.step('picked', $event, pickedPage())"
+                  />
+                }
+                @if (!chosen().size) {
+                  <p class="warn">Sin fuentes, las búsquedas de este cliente se rechazan.</p>
+                }
+              </fieldset>
+            </div>
+
+            <div class="bar sticky">
+              <button
+                class="btn danger"
+                type="button"
+                [disabled]="busy()"
+                (click)="removeClient(client)"
+              >
+                Quitar de este proyecto
+              </button>
+              <button
+                class="btn primary"
+                type="button"
+                [disabled]="!dirty() || busy()"
+                (click)="saveClient(client)"
+              >
+                {{ busy() ? 'Guardando…' : 'Guardar cambios' }}
+              </button>
+            </div>
+          } @else if (selectedApp(); as app) {
+            <div class="panel-head">
+              <p class="crumb">Proyecto</p>
+              <div class="title-row">
+                <div class="field grow">
+                  <label for="app-name" class="sr">Nombre del proyecto</label>
+                  <input
+                    id="app-name"
+                    class="title-input"
+                    name="appName"
+                    [(ngModel)]="name"
+                    maxlength="200"
+                  />
+                </div>
+                <label class="switch">
+                  <input type="checkbox" name="appActive" [(ngModel)]="isActive" />
+                  <span>Activo</span>
+                </label>
+              </div>
+              <div class="idcard">
+                <span class="idlabel">Código del proyecto</span>
+                <code>{{ app.code }}</code>
+                <button type="button" class="link" (click)="copy(app.code)">
+                  {{ copied() === app.code ? 'Copiado' : 'Copiar' }}
+                </button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <p class="lead">
+                {{ app.tenants.length }} {{ app.tenants.length === 1 ? 'cliente' : 'clientes' }}
+                en este proyecto. Elige uno en la tabla para configurar sus fuentes o agrega uno
+                nuevo.
+              </p>
+              <div>
+                <button type="button" class="btn" (click)="startAddClient(app)">
+                  <span aria-hidden="true">＋</span> Agregar cliente
+                </button>
+              </div>
+            </div>
+            <div class="bar sticky">
+              <button
+                class="btn primary"
+                type="button"
+                [disabled]="!dirtyProject() || busy()"
+                (click)="saveProject(app)"
+              >
+                {{ busy() ? 'Guardando…' : 'Guardar cambios' }}
+              </button>
+            </div>
+          } @else {
+            <ui-empty-state>Elige un proyecto o un cliente de la tabla.</ui-empty-state>
+          }
+        }
+      }
+    </ui-dialog>
+  }
+}

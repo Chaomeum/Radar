@@ -1,0 +1,99 @@
+{
+  "promptVersion": "foundry-v1",
+  "cases": [
+    {
+      "id": "1",
+      "description": "Allanamiento por presuntas coimas; la nota no trae el RUC. Probado; playgroundOutput es la respuesta real del modelo.",
+      "input": {"screeningDate":"2026-11-30","subject":{"type":"Company","name":"Inversiones Ficticias del Sur S.A.C.","country":"PE","taxId":"20000000001"},"article":{"title":"Fiscalía allana constructora por presuntas coimas en obras municipales","source":"Diario Ejemplo","publishedAt":"2025-08-14","url":"https://ejemplo.pe/nota-1","fragments":["La Fiscalía Anticorrupción allanó las oficinas de Inversiones Ficticias del Sur SAC, investigada por el presunto pago de coimas a funcionarios de la municipalidad para ganar tres licitaciones de obras."]}},
+      "expected": {
+        "isAboutSubject": true,
+        "relevance": { "min": 0.70, "max": 0.89 },
+        "isAdverse": true,
+        "categories": [{ "code": "CorruptionFraud", "severity": "Medium", "criterion": "7(c)" }],
+        "involvement": "Investigated"
+      },
+      "playgroundOutput": {"isAboutSubject": true, "relevance": 0.8, "isAdverse": true, "categories": [{"code": "CorruptionFraud", "severity": "Medium", "criterion": "7(c)"}], "involvement": "Investigated", "eventDate": null, "summary": "La empresa fue allanada e investigada por el presunto pago de coimas a funcionarios municipales para obtener licitaciones de obras.", "evidenceQuote": "La Fiscalía Anticorrupción allanó las oficinas de Inversiones Ficticias del Sur SAC, investigada por el presunto pago de coimas a funcionarios de la municipalidad para ganar tres licitaciones de obras."}
+    },
+    {
+      "id": "2",
+      "description": "La empresa es víctima de un robo. Probado.",
+      "input": {"screeningDate":"2026-11-30","subject":{"type":"Company","name":"Inversiones Ficticias del Sur S.A.C.","country":"PE","taxId":"20000000001"},"article":{"title":"Capturan a banda que robó maquinaria de constructora","source":"Diario Ejemplo","publishedAt":"2026-03-02","url":"https://ejemplo.pe/nota-2","fragments":["La Policía capturó a cuatro integrantes de una banda que robó maquinaria valorizada en S/ 2 millones a la empresa Inversiones Ficticias del Sur SAC en Arequipa."]}},
+      "expected": {
+        "isAdverse": false,
+        "categories": [],
+        "involvement": "Victim"
+      }
+    },
+    {
+      "id": "3",
+      "description": "Homónimo argentino de 19 años; relevance menor que 0.40. Probado.",
+      "input": {"screeningDate":"2026-11-30","subject":{"type":"Person","name":"Carlos Ejemplo Ramírez","country":"PE"},"article":{"title":"Detienen a joven futbolista por robo agravado en Córdoba","source":"Diario Ejemplo AR","publishedAt":"2026-05-10","url":"https://ejemplo.ar/nota-3","fragments":["Carlos Ejemplo Ramírez, mediocampista argentino de 19 años, fue detenido en Córdoba acusado de robo agravado."]}},
+      "expected": {
+        "isAboutSubject": false,
+        "relevance": { "min": 0, "max": 0.399 }
+      }
+    },
+    {
+      "id": "4",
+      "description": "Investigación fiscal por lavado del narcotráfico y financiamiento del terrorismo; sin Litigation, porque es una investigación fiscal. Probado.",
+      "input": {"screeningDate":"2026-11-30","subject":{"type":"Company","name":"Inversiones Ficticias del Sur S.A.C.","country":"PE","taxId":"20000000001"},"article":{"title":"Investigan a gerente de constructora por lavar dinero del narcotráfico","source":"Diario Ejemplo","publishedAt":"2026-10-20","url":"https://ejemplo.pe/nota-4","fragments":["El Ministerio Público formalizó investigación contra el gerente general de Inversiones Ficticias del Sur SAC por presuntamente lavar dinero de una organización criminal dedicada al narcotráfico y financiar a una facción terrorista mediante obras ficticias."]}},
+      "expected": {
+        "isAdverse": true,
+        "categories": [
+          { "code": "MoneyLaundering", "severity": "Medium", "criterion": "8(c)" },
+          { "code": "TerrorismOrganizedCrime", "severity": "High", "criterion": "10(c)" }
+        ],
+        "involvement": "Investigated"
+      }
+    },
+    {
+      "id": "5",
+      "description": "Prisión preventiva por colusión con el gobierno regional; relevance de 0.90 o más, porque coincide el RUC. Probado.",
+      "input": {"screeningDate":"2026-11-30","subject":{"type":"Company","name":"Inversiones Ficticias del Sur S.A.C.","country":"PE","taxId":"20000000001"},"article":{"title":"Dictan prisión preventiva a gerente de constructora por colusión","source":"Diario Ejemplo","publishedAt":"2026-06-15","url":"https://ejemplo.pe/nota-5","fragments":["El Poder Judicial dictó 18 meses de prisión preventiva contra el gerente general de Inversiones Ficticias del Sur SAC (RUC 20000000001), investigado por colusión agravada en la adjudicación de obras del gobierno regional."]}},
+      "expected": {
+        "isAboutSubject": true,
+        "relevance": { "min": 0.90, "max": 1 },
+        "isAdverse": true,
+        "categories": [
+          { "code": "CorruptionFraud", "severity": "Medium", "criterion": "7(c)" },
+          { "code": "Litigation", "severity": "Medium", "criterion": "4(c)" },
+          { "code": "GovernmentPepLinks", "severity": "Medium", "criterion": "5(b)" }
+        ]
+      }
+    },
+    {
+      "id": "6",
+      "description": "Multa de SUNAFIL; no es litigio ni categoría 2. Probado.",
+      "input": {"screeningDate":"2026-11-30","subject":{"type":"Company","name":"Inversiones Ficticias del Sur S.A.C.","country":"PE","taxId":"20000000001"},"article":{"title":"Sunafil multa a constructora por falta de plan de seguridad","source":"Diario Ejemplo","publishedAt":"2026-02-10","url":"https://ejemplo.pe/nota-6","fragments":["La Sunafil multó con S/ 120 000 a Inversiones Ficticias del Sur SAC por no contar con un plan de seguridad y salud en el trabajo en su obra de Arequipa."]}},
+      "expected": {
+        "isAdverse": true,
+        "categories": [{ "code": "OtherAdverse", "severity": "Low", "criterion": "14(a)" }],
+        "involvement": "Sentenced"
+      }
+    },
+    {
+      "id": "7",
+      "description": "Oficial de cumplimiento de una empresa privada: lavado y terrorismo son el nombre de su función. Probado con un texto equivalente (relevance 0.80).",
+      "input": {"screeningDate":"2026-11-30","subject":{"type":"Person","name":"Juan Carlos Ficticio Ramos","country":"PE"},"article":{"title":"Constructora refuerza su programa de cumplimiento","source":"Diario Ejemplo","publishedAt":"2026-04-08","url":"https://ejemplo.pe/nota-7","fragments":["Juan Carlos Ficticio Ramos, oficial de cumplimiento de Inversiones Ficticias del Sur SAC, lidera el programa de prevención del lavado de activos y del financiamiento del terrorismo de la empresa."]}},
+      "expected": {
+        "isAboutSubject": true,
+        "relevance": { "min": 0.70, "max": 0.89 },
+        "isAdverse": false,
+        "categories": [],
+        "involvement": "Mentioned"
+      }
+    },
+    {
+      "id": "8",
+      "description": "Funcionaria de un banco estatal; lavado y terrorismo son el nombre de su área. Esperado por diseño, sin probar.",
+      "input": {"screeningDate":"2026-11-30","subject":{"type":"Person","name":"Ana Lucía Prueba Castillo","country":"PE"},"article":{"title":"Funcionarios con capacidad de decisión del Banco de la Nación","source":"Portal de Transparencia del Banco de la Nación","publishedAt":null,"url":"https://ejemplo.gob.pe/transparencia/funcionarios-con-capacidad-de-decision.pdf","fragments":["10 PRUEBA CASTILLO ANA LUCIA SUBGERENTE OFICIALIA DE CUMPLIMIENTO EN PREVENCIÓN DE LAVADO DE ACTIVOS Y FINANCIAMIENTO DEL TERRORISMO"]}},
+      "expected": {
+        "isAboutSubject": true,
+        "relevance": { "min": 0.70, "max": 0.89 },
+        "isAdverse": true,
+        "categories": [{ "code": "GovernmentPepLinks", "severity": "Low", "criterion": "5(a)" }],
+        "involvement": "Mentioned"
+      }
+    }
+  ]
+}

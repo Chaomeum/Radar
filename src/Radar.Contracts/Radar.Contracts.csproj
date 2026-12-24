@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Radar.Contracts</RootNamespace>
+    <Description>Mensajes Kafka versionados que comparten la API y los workers de Radar.</Description>
+  </PropertyGroup>
+
+</Project>

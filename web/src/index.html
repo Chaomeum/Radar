@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Radar · EY Forensic</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <script src="theme-init.js"></script>
+    <style>
+      /* Se ve desde el primer pintado y Angular lo reemplaza al arrancar (UX-025). */
+      .splash {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        min-height: 100vh;
+        font:
+          1rem system-ui,
+          'Segoe UI',
+          sans-serif;
+        color: #575d66;
+      }
+      .splash i {
+        width: 1.5rem;
+        height: 1.5rem;
+        border: 3px solid #d9dcd5;
+        border-top-color: #15181c;
+        border-radius: 50%;
+        animation: splash-spin 0.9s linear infinite;
+      }
+      [data-theme='dark'] body {
+        background: #111315;
+      }
+      [data-theme='dark'] .splash {
+        color: #a3a9b1;
+      }
+      [data-theme='dark'] .splash i {
+        border-color: #2c2f35;
+        border-top-color: #ecede8;
+      }
+      @keyframes splash-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .splash i {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <app-root>
+      <div class="splash" role="status"><i aria-hidden="true"></i>Cargando Radar…</div>
+    </app-root>
+  </body>
+</html>

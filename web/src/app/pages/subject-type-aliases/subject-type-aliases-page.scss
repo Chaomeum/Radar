@@ -1,0 +1,39 @@
+:host {
+  display: block;
+}
+
+.table-card,
+.example {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.example {
+  margin-bottom: var(--space-4);
+
+  p {
+    margin: 0;
+  }
+
+  pre {
+    margin: 0;
+    padding: var(--space-3);
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-tint);
+  }
+}
+
+.filter {
+  max-width: 16rem;
+}
+
+.actions {
+  white-space: nowrap;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}

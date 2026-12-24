@@ -1,0 +1,31 @@
+:host {
+  display: block;
+}
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.site {
+  margin-left: auto;
+}
+section {
+  display: grid;
+  gap: var(--space-3);
+}
+h3 {
+  margin: 0;
+}
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.btn.danger {
+  color: var(--danger-ink);
+  border-color: var(--danger-border);
+}
+.btn.danger:hover:not(:disabled) {
+  background: var(--danger-bg);
+}

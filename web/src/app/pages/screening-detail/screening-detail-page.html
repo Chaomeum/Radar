@@ -1,0 +1,378 @@
+<a class="back" routerLink="/busquedas">← Volver a búsquedas</a>
+
+<ng-template appHelp="¿Cómo leer estos resultados?">
+  <app-risk-legend [categories]="legendCategories()" />
+</ng-template>
+
+@if (error(); as failure) {
+  @if (failure.status === 404) {
+    <section class="alert info" role="status">
+      <p>
+        Esta búsqueda no existe o pertenece a otro cliente. Revisa el cliente activo en el selector
+        de contexto.
+      </p>
+      <a routerLink="/busquedas">Ir a las búsquedas</a>
+    </section>
+  } @else {
+    <app-error-banner
+      [error]="failure"
+      [retryable]="!cancelling() && !requerying()"
+      (retry)="retry()"
+    />
+  }
+}
+
+@if (screening(); as s) {
+  <div class="page-head">
+    <div>
+      <h1>{{ s.subject.name }}</h1>
+      <p>
+        {{ subjectTypeLabel(s.subject.type) }} · {{ countryName(s.subject.country) }}
+        @if (s.subject.taxId) {
+          · {{ s.subject.taxId }}
+        }
+        · {{ s.requestedAt | fecha }}
+      </p>
+    </div>
+    <div class="status">
+      <span class="badge" [class]="statusTone(s.status)">{{ statusLabel(s.status) }}</span>
+      @if (subject(); as subj) {
+        <span class="badge risk" [class]="riskTone(subj.riskLevel)">{{
+          riskLabel(subj.riskLevel)
+        }}</span>
+      }
+      <ui-report-download
+        [subject]="s.subject.name"
+        [screeningId]="s.id"
+        [available]="!inProgress()"
+      />
+      <button
+        class="btn"
+        type="button"
+        [disabled]="inProgress() || requerying()"
+        title="Consulta de nuevo todas las fuentes, sin reutilizar resultados guardados"
+        (click)="requery()"
+      >
+        {{ requerying() ? 'Consultando…' : '↻ Volver a consultar' }}
+      </button>
+    </div>
+  </div>
+
+  @if (inProgress()) {
+    <div class="alert info" role="status">
+      Buscando en las fuentes… esta página se actualiza sola.
+      <button type="button" class="btn" [disabled]="cancelling()" (click)="cancel()">
+        {{ cancelling() ? 'Cancelando…' : 'Cancelar búsqueda' }}
+      </button>
+    </div>
+  }
+
+  <app-applicability-note
+    [selectedCount]="s.selectedCount"
+    [notApplicable]="s.notApplicable"
+    [searches]="s.searches"
+  />
+
+  @if (searchesByOutcome().length) {
+    <details class="summary-block">
+      <summary>Resumen de fuentes consultadas ({{ searchesByOutcome().length }})</summary>
+      <div class="table-wrap">
+        <table class="grid" aria-label="Fuentes consultadas">
+          <thead>
+            <tr>
+              <th scope="col">Fuente consultada</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Coincidencias</th>
+              <th scope="col">Enlace</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of sourcesPage().rows; track item.search.id) {
+              <tr>
+                <td>
+                  <strong>{{ sourceLabel(item) }}</strong>
+                </td>
+                <td>
+                  @if (item.outcome; as o) {
+                    <span class="badge">{{ categoryOf(o.category) }}</span>
+                  }
+                </td>
+                <td>
+                  @if (matchCount(item); as n) {
+                    <strong>{{ n }}</strong>
+                  } @else if (item.search.status === 'Completed') {
+                    <span class="muted">Sin coincidencias</span>
+                  } @else {
+                    <span class="badge" [class]="searchTone(item.search.status)">{{
+                      searchLabel(item.search.status)
+                    }}</span>
+                  }
+                  @if (item.search.fromCache) {
+                    <span
+                      class="muted small"
+                      title="Resultado reutilizado de una búsqueda reciente"
+                    >
+                      · caché</span
+                    >
+                  }
+                </td>
+                <td>
+                  @let link =
+                    item.outcome?.category === 'AdverseMedia' ? null : sourceLink(item.outcome);
+                  @if (link) {
+                    <a [href]="link" target="_blank" rel="noopener noreferrer"
+                      >Ver fuente<span class="sr-only">
+                        de {{ item.outcome?.sourceName }} (se abre en una pestaña nueva)</span
+                      ></a
+                    >
+                  } @else {
+                    <span class="muted">—</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <ui-pager
+        [label]="sourcesPage().label"
+        [page]="sourcesPage().page"
+        [pages]="sourcesPage().pages"
+        [size]="sourcesPage().size"
+        (sizeChange)="paging.setSize('sources', $event)"
+        (step)="paging.step('sources', $event, sourcesPage())"
+      />
+    </details>
+  }
+
+  @if (severityCounts().length) {
+    <p class="severity-overview" role="status">
+      <strong>Hallazgos por severidad:</strong>
+      @for (c of severityCounts(); track c.severity) {
+        <span class="badge" [class]="severityTone(c.severity)"
+          >{{ c.count }} · {{ severityLabel(c.severity) }}</span
+        >
+      }
+      <span class="muted small">Las fuentes con riesgo alto aparecen primero.</span>
+    </p>
+  }
+
+  @if (subject() && !inProgress()) {
+    <p class="legend-hint">
+      <button type="button" class="link" aria-haspopup="dialog" (click)="help.show()">
+        ¿Cómo leer estos resultados?
+      </button>
+    </p>
+  }
+
+  <div class="sources">
+    @for (item of prioritised(); track item.search.id) {
+      @if (
+        matchCount(item) ||
+        (showEvidenceAndFollowUp() && evidenceCount(item)) ||
+        item.search.status !== 'Completed'
+      ) {
+        <details class="source">
+          <summary>
+            {{ sourceLabel(item) }}
+            @if (matchCount(item); as n) {
+              <span class="count">({{ n }})</span>
+            }
+            @if (item.outcome; as o) {
+              <span class="badge">{{ categoryOf(o.category) }}</span>
+            }
+            @if (item.search.status !== 'Completed') {
+              <span class="badge" [class]="searchTone(item.search.status)">{{
+                searchLabel(item.search.status)
+              }}</span>
+            }
+          </summary>
+
+          @if (item.search.errorMessage || item.search.errorCode) {
+            <p class="muted">{{ searchError(item.search.errorCode, item.search.errorMessage) }}</p>
+          }
+
+          @if (item.search.diagnosis; as d) {
+            <div class="alert warn" role="status">{{ diagnosis(d) }}</div>
+          }
+
+          @if (item.outcome?.result; as r) {
+            @if (r.findings.length) {
+              @let fKey = 'findings:' + item.search.id;
+              @let fp = paging.view(fKey, sortFindings(mergeFindings(r.findings)), 'hallazgos');
+              <div class="table-wrap">
+                <table class="grid findings" aria-label="Hallazgos">
+                  <thead>
+                    <tr>
+                      <th scope="col" class="col-detail">Detalle</th>
+                      <th scope="col">Categoría</th>
+                      <th scope="col">Severidad</th>
+                      <th scope="col">Rol en la nota</th>
+                      <th scope="col">
+                        <abbr [attr.title]="relevanceHint">Relevancia ⓘ</abbr>
+                      </th>
+                      <th scope="col">Fecha</th>
+                      <th scope="col">Enlace</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (f of fp.rows; track f.id) {
+                      <tr>
+                        <td>
+                          {{ findingText(f) }}
+                          @if (f.matchedName && !f.riskCategory) {
+                            <div class="muted small">Nombre: {{ f.matchedName }}</div>
+                          }
+                          @if (f.matchedDocument) {
+                            <div class="muted small">Documento: {{ f.matchedDocument }}</div>
+                          }
+                          @if (f.amount !== null) {
+                            <div class="muted small">Monto: {{ f.amount }}</div>
+                          }
+                        </td>
+                        <td class="categories">
+                          @if (f.categories.length) {
+                            @for (c of f.categories; track c) {
+                              <span class="badge">{{ riskCategoryName(c) }}</span>
+                            }
+                          } @else if (f.score !== null) {
+                            <span class="badge">Coincidencia {{ f.score }}</span>
+                          } @else {
+                            —
+                          }
+                        </td>
+                        <td>
+                          @if (f.severity) {
+                            <span class="badge" [class]="severityTone(f.severity)">{{
+                              severityLabel(f.severity)
+                            }}</span>
+                          } @else {
+                            —
+                          }
+                        </td>
+                        <td>
+                          @if (f.involvement) {
+                            <span class="badge">{{ involvementLabel(f.involvement) }}</span>
+                          } @else {
+                            —
+                          }
+                        </td>
+                        <td class="nowrap">{{ formatRelevance(f.relevance) }}</td>
+                        <td class="nowrap">
+                          {{ f.eventDate ? (f.eventDate | fecha: 'date') : '—' }}
+                        </td>
+                        <td class="nowrap">
+                          @if (f.url) {
+                            <a [href]="f.url" target="_blank" rel="noopener noreferrer"
+                              >Ver nota<span class="sr-only">
+                                «{{ findingText(f) }}» (se abre en una pestaña nueva)</span
+                              ></a
+                            >
+                          } @else {
+                            —
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <ui-pager
+                [label]="fp.label"
+                [page]="fp.page"
+                [pages]="fp.pages"
+                [size]="fp.size"
+                (sizeChange)="paging.setSize(fKey, $event)"
+                (step)="paging.step(fKey, $event, fp)"
+              />
+            }
+
+            @if (showEvidenceAndFollowUp() && r.evidences.length) {
+              <div class="evidences">
+                <h4>Evidencia</h4>
+                <ul>
+                  @for (e of r.evidences; track e.id) {
+                    <li>
+                      <span>{{ evidenceKind(e.kind) }}</span>
+                      <span class="muted small nowrap">{{ e.createdAt | fecha }}</span>
+                      <span class="muted small" [title]="e.contentHash ?? ''"
+                        >Huella {{ shortHash(e.contentHash) }}</span
+                      >
+                      <button
+                        type="button"
+                        class="btn"
+                        [disabled]="downloading().has(e.id)"
+                        [attr.aria-label]="'Descargar evidencia ' + evidenceKind(e.kind)"
+                        (click)="download(e)"
+                      >
+                        {{ downloading().has(e.id) ? 'Descargando…' : 'Descargar' }}
+                      </button>
+                      @if (downloadErrors()[e.id]; as message) {
+                        <div class="alert warn" role="alert">{{ message }}</div>
+                      }
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+
+            <p class="muted small">Consultado {{ r.retrievedAt | fecha }}</p>
+          }
+
+          @if (showEvidenceAndFollowUp()) {
+            <details class="trace">
+              <summary>
+                Seguimiento · perfil {{ profileLabel(item.search.executionProfile) }}
+                @if (item.search.expiresAt && item.search.status !== 'Skipped') {
+                  · vence {{ item.search.expiresAt | fecha: 'time' }}
+                }
+              </summary>
+              <div class="trace-scroll">
+                @let tKey = 'steps:' + item.search.id;
+                @let tp = paging.view(tKey, item.search.steps, 'etapas');
+                <table aria-label="Línea de tiempo">
+                  <thead>
+                    <tr>
+                      <th scope="col">Etapa</th>
+                      <th scope="col">Estado</th>
+                      <th scope="col">Hora</th>
+                      <th scope="col">Detalle</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (step of tp.rows; track step.name) {
+                      <tr>
+                        <td>
+                          <strong>{{ stepName(step.name) }}</strong>
+                        </td>
+                        <td>
+                          <span class="badge" [class]="stepTone(step.state)">{{
+                            stepLabel(step.state)
+                          }}</span>
+                        </td>
+                        <td class="muted">
+                          {{ step.at ? (step.at | fecha: 'datetime-seconds') : '—' }}
+                        </td>
+                        <td class="muted">{{ stepDetail(step.detail) || '—' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <ui-pager
+                  [label]="tp.label"
+                  [page]="tp.page"
+                  [pages]="tp.pages"
+                  [size]="tp.size"
+                  (sizeChange)="paging.setSize(tKey, $event)"
+                  (step)="paging.step(tKey, $event, tp)"
+                />
+              </div>
+            </details>
+          }
+        </details>
+      }
+    }
+  </div>
+} @else if (!error()) {
+  <p class="empty" role="status">Cargando…</p>
+}

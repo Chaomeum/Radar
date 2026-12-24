@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Terceros y coincidencias · Tableros · Radar (maqueta)</title>
+    <link rel="stylesheet" href="assets/mockup.css" />
+    <script src="assets/mockup.js"></script>
+    <style>
+      /* Page-scoped helpers; only CSS variables are used. */
+      .visual-grid {
+        display: grid;
+        gap: var(--space-4);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-bottom: var(--space-4);
+      }
+      .visual-grid.two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .chart-card details table {
+        margin-top: var(--space-2);
+      }
+      .rule {
+        margin: var(--space-3) 0 0;
+        color: var(--muted);
+        font-size: 0.8125rem;
+      }
+      .blocked h3 {
+        margin: 0;
+        color: var(--text);
+      }
+      @media (max-width: 1100px) {
+        .visual-grid,
+        .visual-grid.two {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <div class="shell">
+      <!-- SHELL START: copied verbatim from index.html; only aria-current changes -->
+      <header class="side" id="lateral">
+        <a class="brand" href="#">
+          <span class="logo" aria-hidden="true"></span>
+          <span><strong>Radar</strong><span class="by">EY Forensic</span></span>
+        </a>
+        <button type="button" class="menu-toggle" aria-controls="nav-principal" aria-expanded="false">Menú</button>
+        <div class="ctx">
+          <span class="ctx-avatar" aria-hidden="true" data-role-avatar>C</span>
+          <span class="ctx-text">
+            <small>Aplicación › cliente</small>
+            <strong>Proyecto Demo › <span data-role-client-label>Compañía Minera Demo S.A.</span></strong>
+          </span>
+        </div>
+        <nav id="nav-principal" aria-label="Principal">
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v10h14V10" /></svg>Inicio</a>
+          <span class="nav-group">Cartera</span>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4" /></svg>Terceros</a>
+          <span class="nav-group">Revisiones</span>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4" /></svg>Nueva búsqueda</a>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>Resultados</a>
+          <span class="nav-group">Seguimiento</span>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4" /></svg>Monitoreo</a>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7Zm4 10a2 2 0 0 0 4 0" /></svg>Notificaciones</a>
+          <span class="nav-group">Análisis</span>
+          <a href="index.html" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2" /></svg>Tableros</a>
+          <span class="nav-group">Catálogo</span>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" /></svg>Fuentes</a>
+        </nav>
+        <p class="side-user"><span class="role-badge" data-role-badge>Personal EY</span></p>
+      </header>
+      <!-- SHELL END -->
+
+      <main id="contenido" class="main" tabindex="-1">
+        <p class="mock-banner">Maqueta ilustrativa con datos ficticios. Ruta propuesta: <code>/tableros/terceros</code>.</p>
+
+        <div class="page-head">
+          <p class="breadcrumb"><a href="index.html">Tableros</a> › Terceros y coincidencias</p>
+          <h1>Terceros y coincidencias</h1>
+          <p>
+            Cuántos terceros están en alcance, su nivel de riesgo, país y sector, y en qué fuentes y listas aparecen
+            coincidencias. Solo personas jurídicas se muestran por nombre; las personas naturales aparecen agregadas
+            hasta que exista la política de datos personales (WP-31).
+          </p>
+        </div>
+
+        <section aria-labelledby="rol-titulo" class="card" style="margin-bottom: var(--space-4)">
+          <h2 id="rol-titulo">Vista por rol</h2>
+          <div class="role-switch" role="group" aria-label="Rol de la maqueta">
+            <button type="button" class="btn" data-role="staff" aria-pressed="true">Personal EY</button>
+            <button type="button" class="btn secondary" data-role="client" aria-pressed="false">Cliente</button>
+          </div>
+          <p class="rule">
+            <span data-role-panel="staff">Personal EY: ves los clientes que administras; el token de inserción incluye el <code>tenant_id</code> del cliente elegido (RLS).</span>
+            <span data-role-panel="client">Cliente: solo tu cliente (<code>tenant_id</code> del token); nunca ves otros clientes (RLS).</span>
+          </p>
+        </section>
+
+        <section aria-labelledby="param-titulo">
+          <h2 id="param-titulo" class="sr-only">Parámetros del informe</h2>
+          <div class="filter-bar" role="group" aria-label="Parámetros del informe">
+            <div data-role-panel="staff">
+              <div class="field">
+                <label for="cliente">Cliente</label>
+                <select id="cliente">
+                  <option>Compañía Minera Demo S.A.</option>
+                  <option>Distribuidora Norte Demo S.A.</option>
+                  <option>Energía Sur Demo S.A.A.</option>
+                </select>
+                <span class="hint">Solo los clientes que administras.</span>
+              </div>
+            </div>
+            <div data-role-panel="client">
+              <div class="field">
+                <span class="label">Cliente</span>
+                <span class="readonly">Compañía Minera Demo S.A. <span class="badge none">Fijo</span></span>
+                <span class="hint">Tu cliente es fijo; no hay selector.</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="periodo">Periodo</label>
+              <select id="periodo">
+                <option>Últimos 28 días (09/11/2026 – 06/12/2026)</option>
+                <option>Mes anterior</option>
+                <option>Últimos 90 días</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="umbral">Umbral de búsqueda reciente (días)</label>
+              <input id="umbral" type="number" min="1" max="365" value="30" inputmode="numeric" />
+              <span class="hint">Parámetro del informe; no está fijo en el modelo.</span>
+            </div>
+            <div class="field">
+              <label for="manuales">Contar búsquedas manuales</label>
+              <select id="manuales">
+                <option>Sí</option>
+                <option>No</option>
+              </select>
+              <span class="hint">Con «No» se excluyen las búsquedas de usuarios.</span>
+            </div>
+          </div>
+        </section>
+        <section class="embed" aria-labelledby="embed-titulo" style="margin-top: var(--space-4)">
+          <div class="embed-bar">
+            <strong id="embed-titulo">Power BI Embedded · Terceros y coincidencias</strong>
+            <span class="refresh-note">Datos actualizados al 06/12/2026 06:00 (actualización programada)</span>
+          </div>
+          <div class="embed-body">
+            <!-- T0 -->
+            <section aria-labelledby="t0-titulo" data-visual="T0">
+              <h2 id="t0-titulo" class="sr-only">Indicadores clave</h2>
+              <div class="grid cols-4">
+                <div class="kpi">
+                  <span class="kpi-label">Terceros en alcance</span>
+                  <span class="kpi-value">120</span>
+                  <span class="kpi-delta">114 personas jurídicas · 6 personas naturales (agregadas)</span>
+                </div>
+                <div class="kpi">
+                  <span class="kpi-label">Con coincidencias</span>
+                  <span class="kpi-value">45</span>
+                  <span class="kpi-delta">37,5 % del alcance</span>
+                </div>
+                <div class="kpi">
+                  <span class="kpi-label">Riesgo alto</span>
+                  <span class="kpi-value">14</span>
+                  <span class="kpi-delta">11,7 % del alcance</span>
+                </div>
+                <div class="kpi">
+                  <span class="kpi-label">Sin búsqueda reciente</span>
+                  <span class="kpi-value">9</span>
+                  <span class="kpi-delta">Umbral: 30 días · 7 jurídicas, 2 naturales</span>
+                </div>
+              </div>
+              <p class="source-note">
+                Fuente: <code>reporting.v1_dim_supplier</code> (supplier_id, status, last_risk_level, last_match_count,
+                last_screened_at). Regla: en alcance = <code>status</code> activo; con coincidencias =
+                <code>last_match_count</code> &gt; 0; riesgo alto = <code>last_risk_level</code> alto; sin búsqueda
+                reciente = <code>last_screened_at</code> vacío o anterior al umbral (parámetro).
+              </p>
+            </section>
+
+            <div class="visual-grid">
+              <!-- T1 -->
+              <figure class="chart-card" data-visual="T1">
+                <figcaption>Terceros por nivel de riesgo</figcaption>
+                <div class="stack" role="img" aria-label="Alto 14, medio 31, bajo 62, sin evaluar 13 terceros de 120">
+                  <span class="seg s1" style="--w: 11.7%"></span>
+                  <span class="seg s3 p-stripe" style="--w: 25.8%"></span>
+                  <span class="seg p-dots" style="--w: 51.7%"></span>
+                  <span class="seg" style="--w: 10.8%; background: var(--surface-3)"></span>
+                </div>
+                <ul class="legend">
+                  <li><span class="swatch s1"></span>Alto: 14 (11,7 %)</li>
+                  <li><span class="swatch s3"></span>Medio: 31 (25,8 %)</li>
+                  <li><span class="swatch"></span>Bajo: 62 (51,7 %)</li>
+                  <li><span class="swatch" style="background: var(--surface-3); border: 1px solid var(--muted)"></span>Sin evaluar: 13 (10,8 %)</li>
+                </ul>
+                <details>
+                  <summary>Ver datos</summary>
+                  <div class="table-wrap">
+                    <table class="data-table">
+                      <caption>Terceros por nivel de riesgo</caption>
+                      <thead><tr><th scope="col">Nivel</th><th scope="col" class="num">Terceros</th></tr></thead>
+                      <tbody>
+                        <tr><th scope="row">Alto</th><td class="num">14</td></tr>
+                        <tr><th scope="row">Medio</th><td class="num">31</td></tr>
+                        <tr><th scope="row">Bajo</th><td class="num">62</td></tr>
+                        <tr><th scope="row">Sin evaluar</th><td class="num">13</td></tr>
+                        <tr><th scope="row">Total</th><td class="num">120</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+                <p class="source-note">Fuente: <code>reporting.v1_dim_supplier</code> (last_risk_level, supplier_id). Cuenta de terceros; el total coincide con T0.</p>
+              </figure>
+
+              <!-- T2 -->
+              <figure class="chart-card" data-visual="T2">
+                <figcaption>Terceros por país</figcaption>
+                <ul class="bars">
+                  <li class="bar-row"><span>Perú</span><span class="bar-track"><span class="bar" style="--w: 100%"></span></span><span class="bar-value">48</span></li>
+                  <li class="bar-row"><span>Chile</span><span class="bar-track"><span class="bar" style="--w: 56%"></span></span><span class="bar-value">27</span></li>
+                  <li class="bar-row"><span>Colombia</span><span class="bar-track"><span class="bar" style="--w: 44%"></span></span><span class="bar-value">21</span></li>
+                  <li class="bar-row"><span>México</span><span class="bar-track"><span class="bar" style="--w: 29%"></span></span><span class="bar-value">14</span></li>
+                  <li class="bar-row"><span>Otros países</span><span class="bar-track"><span class="bar" style="--w: 21%"></span></span><span class="bar-value">10</span></li>
+                </ul>
+                <details>
+                  <summary>Ver datos</summary>
+                  <div class="table-wrap">
+                    <table class="data-table">
+                      <caption>Terceros por país</caption>
+                      <thead><tr><th scope="col">País</th><th scope="col" class="num">Terceros</th></tr></thead>
+                      <tbody>
+                        <tr><th scope="row">Perú</th><td class="num">48</td></tr>
+                        <tr><th scope="row">Chile</th><td class="num">27</td></tr>
+                        <tr><th scope="row">Colombia</th><td class="num">21</td></tr>
+                        <tr><th scope="row">México</th><td class="num">14</td></tr>
+                        <tr><th scope="row">Otros países</th><td class="num">10</td></tr>
+                        <tr><th scope="row">Total</th><td class="num">120</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+                <p class="source-note">Fuente: <code>reporting.v1_dim_supplier</code> (country, supplier_id). El total coincide con T0.</p>
+              </figure>
+
+              <!-- T3 -->
+              <figure class="chart-card" data-visual="T3">
+                <figcaption>Terceros por sector</figcaption>
+                <ul class="bars">
+                  <li class="bar-row"><span>Minería</span><span class="bar-track"><span class="bar s4" style="--w: 100%"></span></span><span class="bar-value">34</span></li>
+                  <li class="bar-row"><span>Transporte y logística</span><span class="bar-track"><span class="bar s4" style="--w: 76%"></span></span><span class="bar-value">26</span></li>
+                  <li class="bar-row"><span>Construcción</span><span class="bar-track"><span class="bar s4" style="--w: 65%"></span></span><span class="bar-value">22</span></li>
+                  <li class="bar-row"><span>Energía</span><span class="bar-track"><span class="bar s4" style="--w: 53%"></span></span><span class="bar-value">18</span></li>
+                  <li class="bar-row"><span>Servicios</span><span class="bar-track"><span class="bar s4" style="--w: 35%"></span></span><span class="bar-value">12</span></li>
+                  <li class="bar-row"><span>Otros sectores</span><span class="bar-track"><span class="bar s4" style="--w: 24%"></span></span><span class="bar-value">8</span></li>
+                </ul>
+                <details>
+                  <summary>Ver datos</summary>
+                  <div class="table-wrap">
+                    <table class="data-table">
+                      <caption>Terceros por sector</caption>
+                      <thead><tr><th scope="col">Sector</th><th scope="col" class="num">Terceros</th></tr></thead>
+                      <tbody>
+                        <tr><th scope="row">Minería</th><td class="num">34</td></tr>
+                        <tr><th scope="row">Transporte y logística</th><td class="num">26</td></tr>
+                        <tr><th scope="row">Construcción</th><td class="num">22</td></tr>
+                        <tr><th scope="row">Energía</th><td class="num">18</td></tr>
+                        <tr><th scope="row">Servicios</th><td class="num">12</td></tr>
+                        <tr><th scope="row">Otros sectores</th><td class="num">8</td></tr>
+                        <tr><th scope="row">Total</th><td class="num">120</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+                <p class="source-note">Fuente: <code>reporting.v1_dim_supplier</code> (sector, supplier_id). El total coincide con T0.</p>
+              </figure>
+            </div>
+
+            <div class="visual-grid two">
+              <!-- T4 -->
+              <figure class="chart-card" data-visual="T4">
+                <figcaption>Coincidencias por fuente y lista</figcaption>
+                <ul class="bars">
+                  <li class="bar-row"><span>Medios adversos (demo)</span><span class="bar-track"><span class="bar s3" style="--w: 100%"></span></span><span class="bar-value">31</span></li>
+                  <li class="bar-row"><span>Registro nacional (demo)</span><span class="bar-track"><span class="bar s3" style="--w: 77%"></span></span><span class="bar-value">24</span></li>
+                  <li class="bar-row"><span>Sanciones internacionales (demo)</span><span class="bar-track"><span class="bar s3" style="--w: 68%"></span></span><span class="bar-value">21</span></li>
+                  <li class="bar-row"><span>Sanciones regionales (demo)</span><span class="bar-track"><span class="bar s3" style="--w: 35%"></span></span><span class="bar-value">11</span></li>
+                  <li class="bar-row"><span>Listas policiales (demo)</span><span class="bar-track"><span class="bar s3" style="--w: 29%"></span></span><span class="bar-value">9</span></li>
+                </ul>
+                <details>
+                  <summary>Ver datos</summary>
+                  <div class="table-wrap">
+                    <table class="data-table">
+                      <caption>Coincidencias por fuente</caption>
+                      <thead>
+                        <tr><th scope="col">Fuente</th><th scope="col">Categoría</th><th scope="col" class="num">Coincidencias</th><th scope="col" class="num">Terceros con coincidencia</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr><th scope="row">Medios adversos (demo)</th><td>Medios</td><td class="num">31</td><td class="num">19</td></tr>
+                        <tr><th scope="row">Registro nacional (demo)</th><td>Registros</td><td class="num">24</td><td class="num">16</td></tr>
+                        <tr><th scope="row">Sanciones internacionales (demo)</th><td>Sanciones</td><td class="num">21</td><td class="num">12</td></tr>
+                        <tr><th scope="row">Sanciones regionales (demo)</th><td>Sanciones</td><td class="num">11</td><td class="num">7</td></tr>
+                        <tr><th scope="row">Listas policiales (demo)</th><td>Listas</td><td class="num">9</td><td class="num">6</td></tr>
+                        <tr><th scope="row">Total de coincidencias</th><td></td><td class="num">96</td><td class="num">45 (únicos)</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+                <p class="source-note">
+                  Fuente: <code>reporting.v1_fact_findings</code> (finding_id, source_id, supplier_id, risk_category,
+                  severity) y <code>reporting.v1_fact_source_results</code> (source_id, supplier_id, has_matches,
+                  match_count) unidas a <code>reporting.v1_dim_source</code> (name, category). Los terceros con
+                  coincidencia se cuentan sin duplicar entre fuentes (45, igual que T0).
+                </p>
+              </figure>
+
+              <!-- T6 -->
+              <section class="card" data-visual="T6" aria-labelledby="t6-titulo">
+                <div class="blocked">
+                  <h3 id="t6-titulo">Evolución del riesgo <span class="badge info">Bloqueado</span></h3>
+                  <p>
+                    Este visual no está disponible: Radar guarda solo el último nivel de riesgo de cada tercero
+                    (<code>last_risk_level</code> se sobrescribe) y no el riesgo por búsqueda, por lo que no se puede
+                    reconstruir la evolución en el tiempo.
+                  </p>
+                  <p>
+                    Requiere definir el alcance (por tercero o de la cartera) y guardar el riesgo por búsqueda.
+                    Fuera de alcance por ahora según el ADR 0010.
+                  </p>
+                </div>
+                <p class="source-note">Fuente: ninguna vista (ADR 0010, «Fuera de alcance por ahora»).</p>
+              </section>
+            </div>
+
+            <!-- T5 -->
+            <section class="card" data-visual="T5" aria-labelledby="t5-titulo">
+              <h2 id="t5-titulo">Terceros de mayor riesgo</h2>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <caption class="sr-only">Terceros de mayor riesgo, ordenados por riesgo y coincidencias</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Tercero</th>
+                      <th scope="col">Tipo</th>
+                      <th scope="col">País</th>
+                      <th scope="col">Sector</th>
+                      <th scope="col">Riesgo</th>
+                      <th scope="col" class="num">Coincidencias</th>
+                      <th scope="col">Última búsqueda</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><th scope="row">Transportes Andinos Demo S.A.C.</th><td>Proveedor</td><td>Perú</td><td>Transporte y logística</td><td><span class="badge high">Alto</span></td><td class="num">7</td><td>28/11/2026</td></tr>
+                    <tr><th scope="row">Constructora Altiplano Demo S.A.</th><td>Contratista</td><td>Perú</td><td>Construcción</td><td><span class="badge high">Alto</span></td><td class="num">6</td><td>02/12/2026</td></tr>
+                    <tr><th scope="row">Explosivos del Sur Demo Ltda.</th><td>Proveedor</td><td>Chile</td><td>Minería</td><td><span class="badge high">Alto</span></td><td class="num">5</td><td>25/11/2026</td></tr>
+                    <tr><th scope="row">Servicios Portuarios Demo S.A.</th><td>Proveedor</td><td>Colombia</td><td>Transporte y logística</td><td><span class="badge high">Alto</span></td><td class="num">4</td><td>30/11/2026</td></tr>
+                    <tr><th scope="row">Ingeniería Cordillera Demo S.A.C.</th><td>Consultor</td><td>Perú</td><td>Servicios</td><td><span class="badge high">Alto</span></td><td class="num">4</td><td>20/11/2026</td></tr>
+                    <tr><th scope="row">Energía Pacífico Demo S.A.</th><td>Proveedor</td><td>México</td><td>Energía</td><td><span class="badge high">Alto</span></td><td class="num">3</td><td>04/12/2026</td></tr>
+                    <tr><th scope="row">Maquinaria Pesada Demo S.R.L.</th><td>Proveedor</td><td>Perú</td><td>Minería</td><td><span class="badge medium">Medio</span></td><td class="num">3</td><td>01/12/2026</td></tr>
+                    <tr><th scope="row">Agregados del Norte Demo S.A.</th><td>Contratista</td><td>Chile</td><td>Construcción</td><td><span class="badge medium">Medio</span></td><td class="num">2</td><td>05/12/2026</td></tr>
+                    <tr>
+                      <th scope="row">Personas naturales (6) <span class="badge none">Persona natural (oculto hasta WP-31)</span></th>
+                      <td>—</td><td>—</td><td>—</td>
+                      <td>1 alto · 2 medio · 3 bajo</td>
+                      <td class="num">5</td>
+                      <td>—</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <details>
+                <summary>Cómo se obtiene esta tabla</summary>
+                <p>
+                  Se listan solo terceros con <code>supplier_type</code> distinto de <code>Person</code>, ordenados por
+                  nivel de riesgo y número de coincidencias. Para las personas naturales la vista entrega
+                  <code>display_name</code> vacío, por lo que solo se muestra un conteo agregado.
+                </p>
+              </details>
+              <p class="source-note">
+                Fuente: <code>reporting.v1_dim_supplier</code> (display_name, supplier_type, third_party_type, country,
+                sector, last_risk_level, last_match_count, last_screened_at). Se muestran los primeros 8 terceros jurídicos
+                (de 14 con riesgo alto en T1) más la fila agregada de personas naturales.
+              </p>
+            </section>
+          </div>
+          <div class="embed-foot">Marco de inserción de Power BI (iframe). Datos ficticios.</div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

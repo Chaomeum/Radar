@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Uso y periodicidad · Tableros · Radar (maqueta)</title>
+    <link rel="stylesheet" href="assets/mockup.css" />
+    <script src="assets/mockup.js"></script>
+    <style>
+      /* Page-scoped layout helpers; only CSS variables from assets/mockup.css are used. */
+      .visuals {
+        display: grid;
+        gap: var(--space-4);
+      }
+      .rule {
+        margin: var(--space-2) 0 0;
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+      .staff-only {
+        border-left: 4px solid var(--info);
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <div class="shell">
+      <!-- SHELL START: copy this header/aside block verbatim into every page; only aria-current changes -->
+      <header class="side" id="lateral">
+        <a class="brand" href="#">
+          <span class="logo" aria-hidden="true"></span>
+          <span><strong>Radar</strong><span class="by">EY Forensic</span></span>
+        </a>
+        <button type="button" class="menu-toggle" aria-controls="nav-principal" aria-expanded="false">Menú</button>
+        <div class="ctx">
+          <span class="ctx-avatar" aria-hidden="true" data-role-avatar>C</span>
+          <span class="ctx-text">
+            <small>Aplicación › cliente</small>
+            <strong>Proyecto Demo › <span data-role-client-label>Compañía Minera Demo S.A.</span></strong>
+          </span>
+        </div>
+        <nav id="nav-principal" aria-label="Principal">
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v10h14V10" /></svg>Inicio</a>
+          <span class="nav-group">Cartera</span>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4" /></svg>Terceros</a>
+          <span class="nav-group">Revisiones</span>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4" /></svg>Nueva búsqueda</a>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>Resultados</a>
+          <span class="nav-group">Seguimiento</span>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4" /></svg>Monitoreo</a>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7Zm4 10a2 2 0 0 0 4 0" /></svg>Notificaciones</a>
+          <span class="nav-group">Análisis</span>
+          <a href="index.html" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2" /></svg>Tableros</a>
+          <span class="nav-group">Catálogo</span>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" /></svg>Fuentes</a>
+        </nav>
+        <p class="side-user"><span class="role-badge" data-role-badge>Personal EY</span></p>
+      </header>
+      <!-- SHELL END -->
+
+      <main id="contenido" class="main" tabindex="-1">
+        <p class="mock-banner">Maqueta ilustrativa con datos ficticios. Ruta propuesta: <code>/tableros/uso</code>.</p>
+
+        <div class="page-head">
+          <nav class="breadcrumb" aria-label="Migas de pan">
+            <a href="index.html">Tableros</a> › <span>Uso y periodicidad</span>
+          </nav>
+          <h1>Uso y periodicidad</h1>
+          <p>
+            Cuántas búsquedas se hacen, quién las pide y si los terceros en alcance se revisan con la frecuencia
+            definida. Cifras del periodo 09/11/2026 – 06/12/2026 (28 días).
+          </p>
+        </div>
+
+        <section aria-labelledby="rol-titulo" class="card" style="margin-bottom: var(--space-4)">
+          <h2 id="rol-titulo">Vista por rol</h2>
+          <div class="role-switch" role="group" aria-label="Rol de la maqueta">
+            <button type="button" class="btn" data-role="staff" aria-pressed="true">Personal EY</button>
+            <button type="button" class="btn secondary" data-role="client" aria-pressed="false">Cliente</button>
+          </div>
+          <p class="rule">
+            <span data-role-panel="staff">Personal EY: ves los clientes que administras y la vista de operación U4; el token de inserción incluye el <code>tenant_id</code> del cliente elegido (RLS).</span>
+            <span data-role-panel="client">Cliente: solo tu cliente (<code>tenant_id</code> del token); nunca ves otros clientes ni la vista U4 (RLS).</span>
+          </p>
+        </section>
+
+        <section aria-labelledby="param-titulo">
+          <h2 id="param-titulo" class="sr-only">Parámetros del informe</h2>
+          <form class="filter-bar" aria-label="Parámetros del informe">
+            <div data-role-panel="staff">
+              <div class="field">
+                <label for="cliente">Cliente</label>
+                <select id="cliente">
+                  <option>Compañía Minera Demo S.A.</option>
+                  <option>Distribuidora Norte Demo S.A.</option>
+                  <option>Energía Sur Demo S.A.A.</option>
+                </select>
+                <span class="hint">Solo los clientes que administras.</span>
+              </div>
+            </div>
+            <div data-role-panel="client">
+              <div class="field">
+                <span class="label">Cliente</span>
+                <span class="readonly">Compañía Minera Demo S.A. <span class="badge none">Fijo</span></span>
+                <span class="hint">Tu cliente es fijo; no hay selector.</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="periodo">Periodo</label>
+              <select id="periodo">
+                <option>Últimos 28 días (09/11/2026 – 06/12/2026)</option>
+                <option>Mes anterior</option>
+                <option>Últimos 90 días</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="umbral">Umbral de búsqueda reciente (días)</label>
+              <input id="umbral" type="number" min="1" max="365" value="30" inputmode="numeric" />
+            </div>
+            <div class="field">
+              <label for="manuales">Contar búsquedas manuales</label>
+              <select id="manuales">
+                <option>Sí</option>
+                <option>No</option>
+              </select>
+            </div>
+            <p style="margin: 0">
+              <span class="role-badge" data-role-panel="staff">Personal EY</span>
+              <span class="role-badge client" data-role-panel="client">Cliente</span>
+            </p>
+          </form>
+          <p class="alert info" role="note">
+            <span data-role-panel="staff">El token de inserción incluye el <code>tenant_id</code> del cliente elegido (RLS). La vista <strong>U4</strong> es solo para personal EY.</span>
+            <span data-role-panel="client">El token de inserción lleva tu <code>tenant_id</code>; nunca ves otros clientes (RLS). La vista <strong>U4</strong> no está disponible para el rol Cliente.</span>
+          </p>        </section>
+
+        <section aria-labelledby="embed-titulo" style="margin-top: var(--space-4)">
+          <h2 id="embed-titulo" class="sr-only">Tablero incrustado</h2>
+          <div class="embed">
+            <div class="embed-bar">
+              <span>Power BI Embedded</span>
+              <span class="refresh-note">Datos actualizados al 06/12/2026 06:00 (actualización programada)</span>
+            </div>
+            <div class="embed-body">
+              <div class="visuals">
+                <!-- U0: KPI strip -->
+                <section aria-labelledby="u0-titulo" data-visual="U0">
+                  <h3 id="u0-titulo">Resumen del periodo</h3>
+                  <div class="grid cols-4">
+                    <div class="kpi">
+                      <span class="kpi-label">Búsquedas del periodo</span>
+                      <span class="kpi-value">214</span>
+                      <span class="kpi-delta">62 manuales · 128 Monitoreo · 24 integraciones</span>
+                    </div>
+                    <div class="kpi">
+                      <span class="kpi-label">Cumplimiento de periodicidad</span>
+                      <span class="kpi-value">93,3 %</span>
+                      <span class="kpi-delta">112 de 120 terceros en alcance</span>
+                    </div>
+                    <div class="kpi">
+                      <span class="kpi-label">Ventanas atrasadas</span>
+                      <span class="kpi-value">2</span>
+                      <span class="kpi-delta">1 con atraso &gt; 1 h · 1 perdida</span>
+                    </div>
+                    <div class="kpi">
+                      <span class="kpi-label">Terceros sin búsqueda reciente</span>
+                      <span class="kpi-value">9</span>
+                      <span class="kpi-delta">7 jurídicas · 2 naturales (umbral 30 días)</span>
+                    </div>
+                  </div>
+                  <p class="source-note">
+                    Fuente: <code>reporting.v1_fact_screenings</code> (screening_id, requester_type, requested_at),
+                    <code>reporting.v1_fact_monitoring_coverage</code> (run_id, supplier_id, outcome),
+                    <code>reporting.v1_fact_monitoring_windows</code> (due_at, status, delay_seconds),
+                    <code>reporting.v1_dim_supplier</code> (last_screened_at).
+                  </p>
+                  <p class="rule">
+                    Reglas: búsquedas = filas de <code>v1_fact_screenings</code> con <code>requested_at</code> en el periodo
+                    (sin las manuales si «Contar búsquedas manuales» = No: 152). % cumplimiento = terceros en alcance
+                    revisados dentro de su periodo / terceros en alcance (112 / 120). Ventana atrasada = ventana con
+                    <code>status</code> = Missed o <code>delay_seconds</code> &gt; 3600. Sin búsqueda reciente = terceros
+                    activos con <code>last_screened_at</code> anterior a hoy − umbral (o sin valor).
+                  </p>
+                </section>
+
+                <!-- U1: searches by period and origin -->
+                <figure class="chart-card" data-visual="U1">
+                  <figcaption>U1 · Búsquedas por semana: manuales, Monitoreo e integraciones</figcaption>
+                  <svg viewBox="0 0 600 175" role="img" aria-labelledby="u1-t u1-d">
+                    <title id="u1-t">Búsquedas por semana según quién las originó</title>
+                    <desc id="u1-d">
+                      Cuatro semanas con 56, 51, 55 y 52 búsquedas. Monitoreo aporta 32 por semana; las manuales varían
+                      entre 14 y 18 y las integraciones entre 5 y 7.
+                    </desc>
+                    <defs>
+                      <pattern id="u1-stripe" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                        <line x1="0" y1="0" x2="0" y2="6" style="stroke: var(--surface); stroke-width: 2" />
+                      </pattern>
+                      <pattern id="u1-dots" width="6" height="6" patternUnits="userSpaceOnUse">
+                        <circle cx="3" cy="3" r="1.4" style="fill: var(--surface)" />
+                      </pattern>
+                    </defs>
+                    <text class="svg-text muted" x="0" y="28">Sem 1</text>
+                    <text class="svg-text muted" x="0" y="68">Sem 2</text>
+                    <text class="svg-text muted" x="0" y="108">Sem 3</text>
+                    <text class="svg-text muted" x="0" y="148">Sem 4</text>
+                    <line class="svg-axis" x1="70" y1="0" x2="70" y2="165" />
+                    <!-- Scale: 8 px per search -->
+                    <g>
+                      <rect class="fill-1" x="70" y="10" width="144" height="26" />
+                      <rect class="fill-2" x="214" y="10" width="256" height="26" />
+                      <rect class="fill-3" x="470" y="10" width="48" height="26" />
+                      <rect x="214" y="10" width="256" height="26" fill="url(#u1-stripe)" />
+                      <rect x="470" y="10" width="48" height="26" fill="url(#u1-dots)" />
+                      <text class="svg-text" x="524" y="28">56</text>
+                    </g>
+                    <g>
+                      <rect class="fill-1" x="70" y="50" width="112" height="26" />
+                      <rect class="fill-2" x="182" y="50" width="256" height="26" />
+                      <rect class="fill-3" x="438" y="50" width="40" height="26" />
+                      <rect x="182" y="50" width="256" height="26" fill="url(#u1-stripe)" />
+                      <rect x="438" y="50" width="40" height="26" fill="url(#u1-dots)" />
+                      <text class="svg-text" x="484" y="68">51</text>
+                    </g>
+                    <g>
+                      <rect class="fill-1" x="70" y="90" width="128" height="26" />
+                      <rect class="fill-2" x="198" y="90" width="256" height="26" />
+                      <rect class="fill-3" x="454" y="90" width="56" height="26" />
+                      <rect x="198" y="90" width="256" height="26" fill="url(#u1-stripe)" />
+                      <rect x="454" y="90" width="56" height="26" fill="url(#u1-dots)" />
+                      <text class="svg-text" x="516" y="108">55</text>
+                    </g>
+                    <g>
+                      <rect class="fill-1" x="70" y="130" width="112" height="26" />
+                      <rect class="fill-2" x="182" y="130" width="256" height="26" />
+                      <rect class="fill-3" x="438" y="130" width="48" height="26" />
+                      <rect x="182" y="130" width="256" height="26" fill="url(#u1-stripe)" />
+                      <rect x="438" y="130" width="48" height="26" fill="url(#u1-dots)" />
+                      <text class="svg-text" x="492" y="148">52</text>
+                    </g>
+                  </svg>
+                  <ul class="legend">
+                    <li><span class="swatch s1"></span>Manual (usuario): 62</li>
+                    <li><span class="swatch"></span>Monitoreo (automática): 128 · rayas</li>
+                    <li><span class="swatch s3"></span>Integración (aplicación): 24 · puntos</li>
+                  </ul>
+                  <details>
+                    <summary>Ver datos</summary>
+                    <div class="table-wrap">
+                      <table class="data-table">
+                        <caption>Búsquedas por semana y origen</caption>
+                        <thead>
+                          <tr><th scope="col">Semana</th><th scope="col" class="num">Manual</th><th scope="col" class="num">Monitoreo</th><th scope="col" class="num">Integración</th><th scope="col" class="num">Total</th></tr>
+                        </thead>
+                        <tbody>
+                          <tr><th scope="row">Sem 1 (09/11 – 15/11)</th><td class="num">18</td><td class="num">32</td><td class="num">6</td><td class="num">56</td></tr>
+                          <tr><th scope="row">Sem 2 (16/11 – 22/11)</th><td class="num">14</td><td class="num">32</td><td class="num">5</td><td class="num">51</td></tr>
+                          <tr><th scope="row">Sem 3 (23/11 – 29/11)</th><td class="num">16</td><td class="num">32</td><td class="num">7</td><td class="num">55</td></tr>
+                          <tr><th scope="row">Sem 4 (30/11 – 06/12)</th><td class="num">14</td><td class="num">32</td><td class="num">6</td><td class="num">52</td></tr>
+                          <tr><th scope="row">Total</th><td class="num">62</td><td class="num">128</td><td class="num">24</td><td class="num">214</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </details>
+                  <p class="source-note">
+                    Fuente: <code>reporting.v1_fact_screenings</code> (requester_type, origin, requested_at).
+                    Regla: manual = <code>requester_type</code> User; Monitoreo = Monitoring (<code>origin</code> Automatic);
+                    integración = Integration. La semana sale de la dimensión de fechas del modelo.
+                  </p>
+                </figure>
+
+                <!-- U2: by user role and by application -->
+                <figure class="chart-card" data-visual="U2">
+                  <figcaption>U2 · Búsquedas manuales por usuario (rol) y búsquedas de integración por aplicación</figcaption>
+                  <div class="grid cols-2">
+                    <div>
+                      <h4>Por usuario (rol)</h4>
+                      <ul class="bars" aria-label="Búsquedas manuales por usuario">
+                        <li class="bar-row"><span>Analista 1</span><span class="bar-track"><span class="bar s1" style="--w: 100%"></span></span><span class="bar-value">24</span></li>
+                        <li class="bar-row"><span>Analista 2</span><span class="bar-track"><span class="bar s1" style="--w: 71%"></span></span><span class="bar-value">17</span></li>
+                        <li class="bar-row"><span>Supervisor 1</span><span class="bar-track"><span class="bar s1" style="--w: 50%"></span></span><span class="bar-value">12</span></li>
+                        <li class="bar-row"><span>Supervisor 2</span><span class="bar-track"><span class="bar s1" style="--w: 38%"></span></span><span class="bar-value">9</span></li>
+                      </ul>
+                    </div>
+                    <div>
+                      <h4>Por aplicación</h4>
+                      <ul class="bars" aria-label="Búsquedas de integración por aplicación">
+                        <li class="bar-row"><span>ERP Demo</span><span class="bar-track"><span class="bar s3" style="--w: 63%"></span></span><span class="bar-value">15</span></li>
+                        <li class="bar-row"><span>Portal de compras Demo</span><span class="bar-track"><span class="bar s3" style="--w: 38%"></span></span><span class="bar-value">9</span></li>
+                      </ul>
+                    </div>
+                  </div>
+                  <details>
+                    <summary>Ver datos</summary>
+                    <div class="table-wrap">
+                      <table class="data-table">
+                        <caption>Búsquedas por solicitante (excluye Monitoreo: 128)</caption>
+                        <thead>
+                          <tr><th scope="col">Solicitante</th><th scope="col">Tipo</th><th scope="col" class="num">Búsquedas</th></tr>
+                        </thead>
+                        <tbody>
+                          <tr><th scope="row">Analista 1</th><td>Usuario</td><td class="num">24</td></tr>
+                          <tr><th scope="row">Analista 2</th><td>Usuario</td><td class="num">17</td></tr>
+                          <tr><th scope="row">Supervisor 1</th><td>Usuario</td><td class="num">12</td></tr>
+                          <tr><th scope="row">Supervisor 2</th><td>Usuario</td><td class="num">9</td></tr>
+                          <tr><th scope="row">ERP Demo</th><td>Aplicación</td><td class="num">15</td></tr>
+                          <tr><th scope="row">Portal de compras Demo</th><td>Aplicación</td><td class="num">9</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </details>
+                  <p class="source-note">
+                    Fuente: <code>reporting.v1_fact_screenings</code> (requester_user_id, requester_application_id, requester_type),
+                    <code>reporting.v1_dim_tenant_user</code> (user_id, role), <code>reporting.v1_dim_application</code> (application_id, name).
+                    Regla: los usuarios se muestran por rol («Analista 1»), nunca por nombre ni correo
+                    (<code>display_name</code> es dato personal hasta WP-31). Monitoreo no tiene usuario y no aparece aquí.
+                  </p>
+                </figure>
+
+                <!-- U3: monitoring frequency compliance -->
+                <figure class="chart-card" data-visual="U3">
+                  <figcaption>U3 · Cumplimiento de la frecuencia de monitoreo</figcaption>
+                  <p><strong>93,3 %</strong> de los 120 terceros en alcance (114 personas jurídicas y 6 naturales agregadas) se revisaron dentro de su periodo (112 de 120).</p>
+                  <div class="stack" role="img" aria-label="112 terceros revisados (93,3 %) y 8 sin revisar (6,7 %)">
+                    <span class="seg s1" style="--w: 93.3%"></span>
+                    <span class="seg p-stripe" style="--w: 6.7%"></span>
+                  </div>
+                  <ul class="legend">
+                    <li><span class="swatch s1"></span>Revisados en su periodo: 112 (93,3 %)</li>
+                    <li><span class="swatch"></span>No revisados (<code>OverLimit</code>): 8 (6,7 %) · rayas</li>
+                  </ul>
+                  <details>
+                    <summary>Ver datos</summary>
+                    <div class="table-wrap">
+                      <table class="data-table">
+                        <caption>Terceros en alcance por resultado de la cobertura</caption>
+                        <thead>
+                          <tr><th scope="col">Resultado</th><th scope="col">¿Cuenta como revisado?</th><th scope="col" class="num">Terceros</th></tr>
+                        </thead>
+                        <tbody>
+                          <tr><th scope="row">Con hallazgos nuevos</th><td>Sí</td><td class="num">6</td></tr>
+                          <tr><th scope="row">Con cambios</th><td>Sí</td><td class="num">11</td></tr>
+                          <tr><th scope="row">Sin cambios</th><td>Sí</td><td class="num">88</td></tr>
+                          <tr><th scope="row">Línea base</th><td>Sí</td><td class="num">3</td></tr>
+                          <tr><th scope="row">Cubierto por otra corrida (<code>Covered</code>)</th><td>Sí</td><td class="num">4</td></tr>
+                          <tr><th scope="row">Fuera del límite de la corrida (<code>OverLimit</code>)</th><td>No</td><td class="num">8</td></tr>
+                          <tr><th scope="row">Total en alcance</th><td></td><td class="num">120</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </details>
+                  <p class="source-note">
+                    Fuente: <code>reporting.v1_fact_monitoring_coverage</code> (run_id, supplier_id, outcome, covered_by_run_id),
+                    <code>reporting.v1_fact_monitoring_runs</code> (run_id, schedule_id, schedule_frequency),
+                    <code>reporting.v1_dim_schedule</code> (schedule_id, name, frequency).
+                    Regla: % cumplimiento = terceros en alcance revisados dentro de su periodo / terceros en alcance; un tercero
+                    <code>OverLimit</code> sin otra corrida que lo cubra cuenta como no revisado. Los valores exactos de
+                    <code>outcome</code> se confirman en el modelo.
+                  </p>
+                </figure>
+
+                <!-- U4: EY-staff operations view -->
+                <section aria-labelledby="u4-titulo" data-role-panel="staff">
+                  <figure class="chart-card staff-only" data-visual="U4">
+                    <figcaption id="u4-titulo">
+                      U4 · Ventanas ejecutadas vs. esperadas, atraso y fallos por programación
+                      <span class="badge info">Solo personal EY</span>
+                    </figcaption>
+                    <p class="rule" style="margin-top: 0">
+                      Vista de operación: se oculta para el rol <strong>Cliente</strong> (la página y el informe lo omiten
+                      según el rol del token de inserción, no solo en la interfaz).
+                    </p>
+                    <div class="table-wrap">
+                      <table class="data-table">
+                        <caption>Ventanas de monitoreo del periodo por programación</caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Programación</th>
+                            <th scope="col">Frecuencia</th>
+                            <th scope="col" class="num">Esperadas</th>
+                            <th scope="col" class="num">Ejecutadas</th>
+                            <th scope="col" class="num">Perdidas</th>
+                            <th scope="col" class="num">Atraso máx.</th>
+                            <th scope="col" class="num">Terceros fallidos</th>
+                            <th scope="col">Estado</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr><th scope="row">Programación 1</th><td>Semanal</td><td class="num">4</td><td class="num">4</td><td class="num">0</td><td class="num">1 h 35 min</td><td class="num">2</td><td><span class="badge medium">Atraso &gt; 1 h</span></td></tr>
+                          <tr><th scope="row">Programación 2</th><td>Quincenal</td><td class="num">2</td><td class="num">2</td><td class="num">0</td><td class="num">12 min</td><td class="num">0</td><td><span class="badge low">En plazo</span></td></tr>
+                          <tr><th scope="row">Programación 3</th><td>Mensual</td><td class="num">1</td><td class="num">0</td><td class="num">1</td><td class="num">—</td><td class="num">0</td><td><span class="badge high">Ventana perdida</span></td></tr>
+                          <tr><th scope="row">Total</th><td></td><td class="num">7</td><td class="num">6</td><td class="num">1</td><td class="num">1 h 35 min</td><td class="num">2</td><td></td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p class="rule">
+                      Ejecutadas 6 de 7 esperadas (85,7 %). Ventanas atrasadas (U0) = 1 con atraso &gt; 1 h + 1 perdida = 2.
+                    </p>
+                    <details>
+                      <summary>Ver datos</summary>
+                      <p>
+                        Los mismos valores están en la tabla anterior. Atraso = <code>delay_seconds</code> (inicio de la corrida −
+                        <code>due_at</code>); vacío cuando la ventana se perdió.
+                      </p>
+                    </details>
+                    <p class="source-note">
+                      Fuente: <code>reporting.v1_fact_monitoring_windows</code> (schedule_id, due_at, status, delay_seconds),
+                      <code>reporting.v1_fact_monitoring_runs</code> (suppliers_failed), <code>reporting.v1_dim_schedule</code> (name, frequency).
+                      Los fallos por fuente no están en las vistas v1: solo hay fallos por corrida (<code>suppliers_failed</code>); por eso la vista es por programación.
+                    </p>
+                  </figure>
+                </section>
+                <p class="alert info" role="note" data-role-panel="client">
+                  La vista de operación (U4) no está disponible para el rol Cliente.
+                </p>
+
+                <!-- U5: suppliers without recent search -->
+                <section aria-labelledby="u5-titulo" class="chart-card" data-visual="U5">
+                  <h3 id="u5-titulo">U5 · Terceros sin búsqueda reciente (umbral: 30 días)</h3>
+                  <div class="table-wrap">
+                    <table class="data-table">
+                      <caption class="sr-only">Terceros con última búsqueda anterior al umbral, al 06/12/2026</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Tercero</th>
+                          <th scope="col">Tipo</th>
+                          <th scope="col">Última búsqueda</th>
+                          <th scope="col" class="num">Días</th>
+                          <th scope="col">Último resultado</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr><th scope="row">Servicios Logísticos Pampa Demo S.A.</th><td>Proveedor</td><td>18/09/2026</td><td class="num">79</td><td><span class="badge medium">Medio</span></td></tr>
+                        <tr><th scope="row">Cementos Andes Demo S.A.</th><td>Proveedor</td><td>02/10/2026</td><td class="num">65</td><td><span class="badge low">Bajo</span></td></tr>
+                        <tr><th scope="row">Ferretería Cordillera Demo E.I.R.L.</th><td>Proveedor</td><td>15/10/2026</td><td class="num">52</td><td><span class="badge low">Bajo</span></td></tr>
+                        <tr><th scope="row">Asesoría Tributaria Pampa Demo S.A.C.</th><td>Consultor</td><td>20/10/2026</td><td class="num">47</td><td><span class="badge none">Sin evaluar</span></td></tr>
+                        <tr><th scope="row">Químicos del Sur Demo S.A.</th><td>Proveedor</td><td>25/10/2026</td><td class="num">42</td><td><span class="badge low">Bajo</span></td></tr>
+                        <tr><th scope="row">Agroinsumos Valle Demo S.A.C.</th><td>Proveedor</td><td>31/10/2026</td><td class="num">36</td><td><span class="badge low">Bajo</span></td></tr>
+                        <tr><th scope="row">Construcciones Roca Demo S.A.</th><td>Contratista</td><td>03/11/2026</td><td class="num">33</td><td><span class="badge medium">Medio</span></td></tr>
+                        <tr><th scope="row">2 terceros: Persona natural (oculto hasta WP-31)</th><td>—</td><td>desde 28/10/2026</td><td class="num">hasta 39</td><td><span class="badge none">Oculto</span></td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <p class="rule">Total: 9 terceros (7 personas jurídicas y 2 personas naturales agregadas). Cambia el umbral en la barra de parámetros para recalcular.</p>
+                  <p class="source-note">
+                    Fuente: <code>reporting.v1_dim_supplier</code> (display_name, supplier_type, third_party_type, last_screened_at, last_risk_level, status).
+                    Regla: sin búsqueda reciente = <code>last_screened_at</code> anterior a hoy − umbral (o vacío). Para personas naturales
+                    <code>display_name</code> es NULL y solo se muestra el conteo.
+                  </p>
+                </section>
+              </div>
+            </div>
+            <div class="embed-foot">Tablero: Uso y periodicidad</div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,164 @@
+// Mundo v2: papel y tinta como neutros; el amarillo EY solo en lo que se pulsa o está vivo.
+// `--ink` es la tinta oscura fija (texto sobre amarillo); `--primary`/`--on-primary` es el par que se invierte con el tema.
+:root {
+  --brand: #ffe600;
+  --brand-press: #f2d900;
+  --ink: #15181c;
+  --chrome: #16161f;
+
+  --primary: #15181c;
+  --on-primary: #ffffff;
+  --accent: var(--brand);
+
+  --bg: #f5f6f3;
+  --surface: #ffffff;
+  --surface-2: #ecede8;
+  --border: #d9dcd5;
+  --text: #15181c;
+  --muted: #575d66;
+
+  --danger: #b42318;
+  --danger-bg: #fdecea;
+  --success: #1a7343;
+  --success-bg: #e5f3eb;
+  --warning: #8f5f00;
+  --warning-bg: #fff3d6;
+  --info: #0b5cad;
+  --info-bg: #e5f0fb;
+
+  --surface-3: #eff0ec;
+  --surface-tint: #fafaf8;
+  --danger-ink: #b3261e;
+  --danger-border: #f0c9c5;
+  --note-bg: #fff6e0;
+  --note-ink: #8a5a00;
+  --success-accent: #1a9f5b;
+  --on-danger: #ffffff;
+
+  --code-bg: #1b1d21;
+  --code-ink: #e8e9e4;
+
+  // Miniaturas de Configuración › Apariencia: muestran cada tema tal cual, sea cual sea el activo.
+  --preview-light-bg: #f5f6f3;
+  --preview-light-side: #ecede8;
+  --preview-light-rule: #d9dcd5;
+  --preview-light-ink: #15181c;
+  --preview-dark-bg: #111315;
+  --preview-dark-side: #0b0c0e;
+  --preview-dark-rule: #2a2d32;
+  --preview-dark-ink: #ecede8;
+
+  // Barra lateral y capas flotantes.
+  --side-bg: #ecede8;
+  --side-rule: #d9dcd5;
+  --hover: rgba(21, 24, 28, 0.05);
+  --press: rgba(21, 24, 28, 0.09);
+  --pop-ring: rgba(21, 24, 28, 0.1);
+  --pop-shadow: 0 18px 36px -14px rgba(21, 24, 28, 0.28), 0 4px 10px -4px rgba(21, 24, 28, 0.1);
+  --avatar-bg: #15181c;
+  --avatar-ink: #f4f2ea;
+  --switch-on: var(--ink);
+  --switch-thumb-on: var(--brand);
+  // Resaltado de coincidencias en búsquedas.
+  --lit: rgba(255, 230, 0, 0.22);
+
+  // Tapas de pasaporte: una por aplicación (`coverOf` en core/tenant/seal.ts). Iguales en ambos temas.
+  --cover-navy: #1c2b4b;
+  --cover-burgundy: #4b1f2c;
+  --cover-forest: #1e3c2f;
+  --cover-plum: #372449;
+  --cover-teal: #15393f;
+  --cover-umber: #45331f;
+  --on-cover: #f4f2ea;
+  --on-cover-2: rgba(244, 242, 234, 0.74);
+  --on-cover-rule: rgba(255, 255, 255, 0.16);
+  --on-cover-wash: rgba(255, 255, 255, 0.07);
+  // Disco sobre el que se ve el logo de un cliente: los logos suelen estar hechos para fondo blanco, en ambos temas.
+  --logo-plate: #ffffff;
+
+  --scrim: rgba(20, 20, 30, 0.5);
+  --scrim-soft: rgba(20, 20, 30, 0.35);
+  --scrim-strong: rgba(22, 22, 31, 0.55);
+  --shadow-lg: 0 12px 32px rgba(20, 20, 30, 0.18);
+  --shadow-dialog: 0 12px 32px rgba(0, 0, 0, 0.35);
+
+  --radius-xl: 16px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --focus-ink: #0b5cad;
+  --focus-halo: #ffffff;
+  --focus-ring: 0 0 0 4px var(--focus-halo);
+  --shadow-sm: 0 1px 2px rgba(22, 22, 31, 0.06), 0 1px 3px rgba(22, 22, 31, 0.08);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --font: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'Azeret Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  color-scheme: light;
+}
+
+// `theme-init.js` y `PreferencesService` ponen `data-theme` en <html> según la preferencia (o el sistema).
+:root[data-theme='dark'] {
+  --primary: #ecede8;
+  --on-primary: #15181c;
+
+  --bg: #111315;
+  --surface: #17191c;
+  --surface-2: #202327;
+  --border: #2c2f35;
+  --text: #ecede8;
+  --muted: #a3a9b1;
+
+  --danger: #f0786d;
+  --danger-bg: rgba(240, 120, 109, 0.12);
+  --success: #5cc48a;
+  --success-bg: rgba(92, 196, 138, 0.12);
+  --warning: #e6b450;
+  --warning-bg: rgba(230, 180, 80, 0.12);
+  --info: #7ab3f5;
+  --info-bg: rgba(122, 179, 245, 0.12);
+
+  --surface-3: #1c1f23;
+  --surface-tint: #15171a;
+  --danger-ink: #f0786d;
+  --danger-border: rgba(240, 120, 109, 0.35);
+  --note-bg: rgba(230, 180, 80, 0.1);
+  --note-ink: #e6b450;
+  --success-accent: #5cc48a;
+  --on-danger: #1a0b09;
+
+  --code-bg: #0b0c0e;
+  --code-ink: #e8e9e4;
+
+  --side-bg: #0d0e10;
+  --side-rule: #23262b;
+  --hover: rgba(236, 237, 232, 0.06);
+  --press: rgba(236, 237, 232, 0.1);
+  --pop-ring: rgba(236, 237, 232, 0.12);
+  --pop-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.6), 0 4px 12px -4px rgba(0, 0, 0, 0.4);
+  --avatar-bg: #3a3f46;
+  --avatar-ink: #f4f2ea;
+  // En oscuro el interruptor encendido se lee mejor en amarillo con el botón en tinta.
+  --switch-on: var(--brand);
+  --switch-thumb-on: var(--ink);
+  --lit: rgba(255, 230, 0, 0.16);
+
+  --scrim: rgba(0, 0, 0, 0.6);
+  --scrim-soft: rgba(0, 0, 0, 0.45);
+  --scrim-strong: rgba(0, 0, 0, 0.7);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-dialog: 0 12px 32px rgba(0, 0, 0, 0.6);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+
+  --focus-ink: #7ab3f5;
+  --focus-halo: #111315;
+  color-scheme: dark;
+}

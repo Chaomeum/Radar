@@ -1,0 +1,110 @@
+<div class="panel-head">
+  <p class="crumb">Fuente</p>
+  <div class="title-row">
+    <h2>{{ source().name }}</h2>
+    <span class="badge" [class.success]="active()">
+      {{ active() ? 'Habilitada' : 'Deshabilitada' }}
+    </span>
+  </div>
+  @if (!canManage()) {
+    <p class="lead">{{ source().description }}</p>
+  }
+  <div class="idcard">
+    <span class="idlabel">Código</span>
+    <code>{{ source().code }}</code>
+    <button type="button" class="link" (click)="copy()">
+      {{ copied() ? 'Copiado' : 'Copiar' }}
+    </button>
+    @if (source().websiteUrl; as url) {
+      <a class="link site" [href]="url" target="_blank" rel="noopener noreferrer">
+        Sitio oficial <span class="sr-only">(se abre en otra pestaña)</span>
+      </a>
+    }
+  </div>
+</div>
+
+<div class="panel-body">
+  @if (error(); as message) {
+    <div class="alert error" role="alert">{{ message }}</div>
+  }
+  <section aria-labelledby="source-config">
+    <h3 id="source-config">Configuración</h3>
+    @if (canManage()) {
+      <form id="source-form" class="form" (submit)="save($event)">
+        <div class="field">
+          <label for="source-description">Descripción</label>
+          <textarea
+            id="source-description"
+            rows="3"
+            name="description"
+            [value]="draft().description"
+            (input)="patch({ description: $any($event.target).value })"
+          ></textarea>
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="source-cache">Caché (horas)</label>
+            <input
+              id="source-cache"
+              type="number"
+              min="0"
+              name="cache"
+              [value]="draft().cacheTtlHours"
+              (input)="patch({ cacheTtlHours: +$any($event.target).value })"
+            />
+          </div>
+          <div class="field">
+            <label for="source-timeout">Tiempo máximo (segundos)</label>
+            <input
+              id="source-timeout"
+              type="number"
+              min="1"
+              name="timeout"
+              [value]="draft().timeoutSeconds"
+              (input)="patch({ timeoutSeconds: +$any($event.target).value })"
+            />
+          </div>
+        </div>
+      </form>
+    }
+    <dl class="details">
+      <dt>Ámbito</dt>
+      <dd>{{ scope() }}</dd>
+      <dt>Categoría</dt>
+      <dd>{{ category() }}</dd>
+      <dt>Consulta a</dt>
+      <dd>{{ subjects() }}</dd>
+      <dt>Requiere</dt>
+      <dd>{{ requirements() }}</dd>
+      <dt>Ejecución</dt>
+      <dd>{{ source().executionProfile }}</dd>
+      @if (!canManage()) {
+        <dt>Caché</dt>
+        <dd>{{ source().cacheTtlHours }} h</dd>
+        <dt>Tiempo máximo</dt>
+        <dd>{{ source().timeoutSeconds }} s</dd>
+      }
+      <dt>Actualizada</dt>
+      <dd>{{ source().updatedAt | fecha }}</dd>
+    </dl>
+  </section>
+  <section>
+    <app-source-endpoints [code]="source().code" [canManage]="canManage()" />
+  </section>
+</div>
+
+@if (canManage()) {
+  <div class="bar sticky">
+    <div class="group">
+      <button type="button" class="btn danger" [disabled]="busy()" (click)="remove()">
+        Eliminar
+      </button>
+      <button type="button" class="btn" [disabled]="busy()" (click)="toggleActive()">
+        {{ active() ? 'Deshabilitar' : 'Habilitar' }}
+      </button>
+    </div>
+    <button type="submit" form="source-form" class="btn primary" [disabled]="!dirty() || busy()">
+      Guardar cambios
+    </button>
+  </div>
+}

@@ -1,0 +1,165 @@
+{
+  "type": [
+    "object",
+    "null"
+  ],
+  "properties": {
+    "version": {
+      "type": [
+        "string",
+        "integer"
+      ],
+      "pattern": "^-?(?:0|[1-9]\\d*)$"
+    },
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "type": "string"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "tenant": {
+      "type": "string"
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "screeningId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "externalReference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "Pending",
+            "Running",
+            "Completed",
+            "CompletedWithErrors"
+          ]
+        },
+        "summary": {
+          "type": "object",
+          "properties": {
+            "searches": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "completed": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "failed": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "cancelled": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "skipped": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "expired": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "withMatches": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "riskLevel": {
+              "enum": [
+                "None",
+                "Low",
+                "Medium",
+                "High"
+              ]
+            },
+            "notApplicable": {
+              "type": [
+                "string",
+                "integer",
+                "null"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "default": null
+            }
+          },
+          "required": [
+            "searches",
+            "completed",
+            "failed",
+            "cancelled",
+            "skipped",
+            "expired",
+            "withMatches",
+            "riskLevel"
+          ]
+        },
+        "links": {
+          "type": "object",
+          "properties": {
+            "self": {
+              "type": "string"
+            },
+            "results": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "self",
+            "results"
+          ]
+        }
+      },
+      "required": [
+        "screeningId",
+        "externalReference",
+        "status",
+        "summary",
+        "links"
+      ]
+    }
+  },
+  "required": [
+    "version",
+    "id",
+    "type",
+    "occurredAt",
+    "tenant",
+    "data"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WebhookEvent"
+}

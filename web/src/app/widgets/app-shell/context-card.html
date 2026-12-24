@@ -1,0 +1,46 @@
+@if (switchable()) {
+  <button
+    #trigger
+    type="button"
+    class="cred"
+    aria-haspopup="dialog"
+    [attr.aria-controls]="open() ? panelId : null"
+    [attr.aria-expanded]="open()"
+    [attr.aria-label]="label()"
+    [attr.title]="rail() ? tip() : null"
+    [style.--cover]="cover()"
+    (pointerenter)="prefetch()"
+    (focus)="prefetch()"
+    (click)="toggle()"
+  >
+    <ng-container [ngTemplateOutlet]="cardFace" />
+    <span class="cred-end" aria-hidden="true">
+      <svg class="ico" viewBox="0 0 24 24">
+        <path d="m8 9 4-4 4 4M8 15l4 4 4-4" />
+      </svg>
+      <kbd>{{ mod }} K</kbd>
+    </span>
+  </button>
+} @else {
+  <div class="cred static" [attr.title]="rail() ? tip() : null" [style.--cover]="cover()">
+    <ng-container [ngTemplateOutlet]="cardFace" />
+  </div>
+}
+<ng-template #cardFace>
+  @for (k of [key()]; track k) {
+    <ui-seal class="cred-bg" [code]="tenant.current() ?? ''" [lines]="3" [engrave]="engrave()" />
+    <span class="cred-seal">
+      <ui-seal [code]="tenant.current() ?? ''" [lines]="2" [engrave]="engrave()" [logo]="logo()" />
+    </span>
+  }
+  <span class="cred-text">
+    <strong>{{ clientName() }}</strong>
+    <span class="cred-sub">
+      @if (ey()) {
+        <span class="live-dot" aria-hidden="true"></span>
+      }
+      <span class="cred-app">{{ tenant.projectName() }}</span>
+    </span>
+  </span>
+</ng-template>
+<ng-container #outlet />

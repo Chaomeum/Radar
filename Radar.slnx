@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Radar.Api/Radar.Api.csproj" />
+    <Project Path="src/Radar.Contracts/Radar.Contracts.csproj" />
+    <Project Path="src/Radar.Execution/Radar.Execution.csproj" />
+    <Project Path="src/Radar.Sources/Radar.Sources.csproj" />
+    <Project Path="src/Radar.Worker/Radar.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Radar.ArchitectureTests/Radar.ArchitectureTests.csproj" />
+    <Project Path="tests/Radar.IntegrationTests/Radar.IntegrationTests.csproj" />
+    <Project Path="tests/Radar.UnitTests/Radar.UnitTests.csproj" />
+  </Folder>
+</Solution>

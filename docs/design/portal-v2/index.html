@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Radar · Propuesta de portal</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="components.css" />
+    <script>
+      // Apply the saved theme before the first paint, so there is no flash.
+      (function () {
+        var t = localStorage.getItem('radarProto.theme') || 'system';
+        var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Saltar al contenido</a>
+
+    <header class="topbar">
+      <button type="button" class="icon-btn" id="menuBtn" aria-label="Abrir menú" aria-controls="side" aria-expanded="false">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      </button>
+      <a class="brand" href="#/inicio"><span class="logo" aria-hidden="true"></span><strong>Radar</strong></a>
+    </header>
+    <div class="scrim" id="scrim" hidden></div>
+
+    <div class="app">
+      <aside class="side" id="side" aria-label="Barra lateral">
+        <div class="side-head">
+          <a class="brand" href="#/inicio" data-tip="Radar · EY Forensic">
+            <span class="logo" aria-hidden="true"></span>
+            <span class="brand-text"><strong>Radar</strong><span>EY Forensic</span></span>
+          </a>
+          <button type="button" class="icon-btn rail-btn" id="railBtn" aria-controls="side" aria-expanded="true" aria-label="Contraer barra lateral" data-tip="Contraer barra lateral" data-kbd="[">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm4 0v16" /></svg>
+          </button>
+        </div>
+        <div id="credSlot"></div>
+        <nav id="nav" aria-label="Principal"></nav>
+        <div class="side-foot" id="foot"></div>
+      </aside>
+      <main id="main" tabindex="-1"></main>
+    </div>
+
+    <div class="pop ctx" id="ctx" role="dialog" aria-label="Cambiar de aplicación y cliente" hidden></div>
+    <div class="pop me" id="me" role="dialog" aria-label="Tu cuenta" hidden></div>
+    <div class="pop notif" id="notif" role="dialog" aria-label="Notificaciones" hidden></div>
+    <div class="tip" id="tip" role="tooltip" hidden></div>
+    <div class="sr-only" id="live" role="status" aria-live="polite"></div>
+
+    <dialog class="dlg" id="confirmDlg" aria-labelledby="confirmTitle">
+      <form method="dialog">
+        <h2 id="confirmTitle">¿Descartar la búsqueda sin enviar?</h2>
+        <p id="confirmText">Tienes datos escritos en Nueva búsqueda. Si cambias de cliente se pierden.</p>
+        <div class="dlg-bar">
+          <button class="btn" value="cancel" autofocus>Seguir editando</button>
+          <button class="btn danger" value="ok">Descartar y cambiar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="dlg" id="kbdDlg" aria-labelledby="kbdTitle">
+      <form method="dialog">
+        <h2 id="kbdTitle">Atajos de teclado</h2>
+        <dl class="kbd-list" id="kbdList"></dl>
+        <div class="dlg-bar"><button class="btn" value="close" autofocus>Cerrar</button></div>
+      </form>
+    </dialog>
+
+    <div class="proto-bar" role="region" aria-label="Controles del prototipo">
+      <span>Prototipo · datos de demostración</span>
+      <label for="persona">Ver como</label>
+      <select id="persona">
+        <option value="admin">Administrador EY</option>
+        <option value="operator">Operador EY</option>
+        <option value="client">Usuario cliente</option>
+      </select>
+    </div>
+
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+    <script src="ui.js"></script>
+  </body>
+</html>

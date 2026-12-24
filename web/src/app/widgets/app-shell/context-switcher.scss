@@ -1,0 +1,368 @@
+/* Fijo junto a la tarjeta y por encima de la página; así escapa del recorte de la barra lateral. */
+.ctx {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow:
+    0 0 0 1px var(--pop-ring),
+    var(--pop-shadow);
+  transform-origin: top left;
+  animation: pop-in 180ms var(--ease-out);
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+}
+.ico {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ctx-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+}
+.ctx-search input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375rem;
+}
+.ctx-search input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.ctx-recent {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chip-opt {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    border-color 120ms;
+}
+.chip-opt:hover {
+  background: var(--hover);
+}
+.meta,
+.count {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.ctx-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ctx-cols {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: 300px;
+}
+.ctx-col {
+  max-height: 380px;
+  padding: 6px;
+  overflow-y: auto;
+}
+.ctx-col + .ctx-col {
+  border-left: 1px solid var(--border);
+}
+.ctx-list {
+  padding: 6px;
+}
+.ctx-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ctx-label-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.ctx-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: -4px -4px -4px 0;
+  padding: 3px 6px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+.ctx-add .ico {
+  width: 12px;
+  height: 12px;
+}
+.ctx-add:hover {
+  background: var(--hover);
+}
+
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+.opt:hover,
+.opt.previewed {
+  background: var(--hover);
+}
+.opt.active {
+  background: var(--press);
+}
+.grow {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+.grow > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.count {
+  font-variant-numeric: tabular-nums;
+}
+.chev {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.opt.previewed .chev {
+  opacity: 1;
+}
+.check {
+  color: var(--text);
+}
+mark {
+  border-radius: 2px;
+  background: var(--lit);
+  box-shadow: 0 0 0 1px var(--lit);
+  color: inherit;
+}
+
+/* Tapa de la aplicación y sello del cliente en miniatura. */
+.swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--cover);
+  box-shadow: inset 0 0 0 1px var(--on-cover-rule);
+}
+.swatch.lg {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--cover);
+  color: var(--on-cover);
+}
+.badge.sm {
+  width: 22px;
+  height: 22px;
+  padding: 2px;
+}
+.badge ui-seal {
+  width: 100%;
+  height: 100%;
+}
+
+.ctx-empty {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 200px;
+  padding: 32px 20px;
+  color: var(--muted);
+  text-align: center;
+}
+.ctx-empty strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.ctx-empty .btn {
+  min-height: 32px;
+  margin-top: 6px;
+  padding: 4px 12px;
+}
+
+.ctx-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.ctx-foot a {
+  color: var(--text);
+  font-weight: 500;
+}
+.hints,
+.hints span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.hints {
+  gap: 12px;
+}
+.hints kbd {
+  min-width: 1.75em;
+}
+
+/* Móvil: una columna; las aplicaciones pasan a ser una fila de chips fija arriba. */
+.ctx.mobile {
+  .ctx-cols {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .ctx-col {
+    max-height: none;
+    overflow: visible;
+  }
+  .ctx-col + .ctx-col {
+    border-left: 0;
+  }
+  .ctx-col.apps {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .apps .ctx-label,
+  .chev,
+  .hints {
+    display: none;
+  }
+  .app-list {
+    display: flex;
+    gap: 6px;
+    padding: 0 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .app-list .opt {
+    flex: none;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+  .app-list .opt.previewed {
+    border-color: var(--text);
+    background: var(--text);
+    color: var(--surface);
+  }
+  .app-list .opt.previewed .count {
+    color: inherit;
+    opacity: 0.7;
+  }
+  .opt {
+    min-height: 44px;
+  }
+  .ctx-foot {
+    justify-content: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctx {
+    animation: none;
+  }
+  .chip-opt,
+  .chev,
+  .ctx-add {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .opt.active,
+  .opt.previewed {
+    outline: 2px solid Highlight;
+  }
+}

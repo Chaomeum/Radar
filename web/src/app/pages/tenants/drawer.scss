@@ -1,0 +1,80 @@
+/* Estilos del panel lateral de edición, compartidos por la página y sus formularios. */
+.panel-head {
+  padding: var(--space-5);
+  background: linear-gradient(180deg, var(--surface-tint) 0%, var(--surface) 100%);
+  border-bottom: 1px solid var(--border);
+  display: grid;
+  gap: var(--space-3);
+}
+.panel-head h2 {
+  font-size: 1.25rem;
+}
+.crumb {
+  margin: 0;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.lead {
+  margin: 0;
+  color: var(--muted);
+}
+.panel-body {
+  padding: var(--space-5);
+  display: grid;
+  gap: var(--space-4);
+}
+/* Barra de acciones: la base está en el kit (_kit.scss); aquí solo la variante fija del panel. */
+.bar:not(.sticky) {
+  margin-top: var(--space-2);
+}
+.bar.sticky {
+  margin-top: 0;
+  justify-content: space-between;
+  position: sticky;
+  bottom: 0;
+  padding: var(--space-3) var(--space-5);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(6px);
+  border-top: 1px solid var(--border);
+}
+// La acción principal siempre a la derecha, también cuando es la única de la barra.
+.bar.sticky > .btn.primary {
+  margin-inline-start: auto;
+}
+/* Tarjeta con el código del registro y su acción de copiar. */
+.idcard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  font-size: 0.8125rem;
+}
+.idlabel {
+  color: var(--muted);
+}
+.idcard code {
+  font-weight: 700;
+  background: var(--chrome);
+  color: var(--brand);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.idhint {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.link {
+  border: 0;
+  background: transparent;
+  color: var(--info);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}

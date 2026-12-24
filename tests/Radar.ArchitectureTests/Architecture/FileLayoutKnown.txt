@@ -1,0 +1,2 @@
+# Files that still group small related types (known debt). Paths are relative to the repository root.
+# When a file is split into one type per file, remove it from this list; the test fails if an entry is missing or no longer needed.

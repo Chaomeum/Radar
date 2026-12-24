@@ -1,0 +1,108 @@
+name: ci
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.event.pull_request.draft == false
+    uses: ey-org/fv-repository-workflow/.github/workflows/dotnet-verify.yml@ce668afa5d21bc61f044bc1f483dee60b0673e51 # v2.1.1 + EY runner group (fv-repository-workflow PR #9; re-pin to main after merge)
+    with:
+      solution: Radar.slnx
+      dockerfile: src/Radar.Api/Dockerfile
+      # The chassis comes from the ey-org GitHub Packages feed, read with the job's token.
+      github-packages-owner: ey-org
+
+  verify-web:
+    if: github.event.pull_request.draft == false
+    uses: ey-org/fv-repository-workflow/.github/workflows/node-verify.yml@ce668afa5d21bc61f044bc1f483dee60b0673e51 # v2.1.1 + EY runner group (fv-repository-workflow PR #9; re-pin to main after merge)
+    with:
+      working-directory: web
+      package-manager: pnpm
+      # Vitest through the Angular builder: no Karma browsers.
+      test-args: --watch=false
+
+  verify-python:
+    if: github.event.pull_request.draft == false
+    runs-on:
+      group: ey_linux_custom_latest_2_8_vnet
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: workers/python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: workers/python/requirements-dev.txt
+      - name: Install the locked dependencies
+        run: |
+          pip install --require-hashes -r requirements-dev.txt
+          pip install --no-deps -e .
+      - name: Test
+        run: python -m pytest
+
+  scan-python-image:
+    if: github.event.pull_request.draft == false
+    runs-on:
+      group: ey_linux_custom_latest_2_8_vnet
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: workers/python
+          load: true
+          push: false
+          tags: radar-worker-python:ci
+      - name: Scan the image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: radar-worker-python:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+  # CODE-010: formatting and the code style rules (EnforceCodeStyleInBuild) must be clean.
+  format:
+    if: github.event.pull_request.draft == false
+    runs-on:
+      group: ey_linux_custom_latest_2_8_vnet
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Add the GitHub Packages feed
+        env:
+          FEED_TOKEN: ${{ github.token }}
+        run: >
+          dotnet nuget add source "https://nuget.pkg.github.com/ey-org/index.json"
+          --name github --username "$GITHUB_ACTOR" --password "$FEED_TOKEN" --store-password-in-clear-text
+
+      - run: dotnet restore Radar.slnx
+
+      - run: dotnet format Radar.slnx --no-restore --verify-no-changes

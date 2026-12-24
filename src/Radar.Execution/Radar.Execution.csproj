@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Radar.Execution</RootNamespace>
+    <Description>Ejecución de búsquedas en los workers de Radar: lee las solicitudes de Kafka, corre la fuente, guarda la evidencia y publica el resultado.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Azure.Identity" />
+    <PackageReference Include="Azure.Storage.Blobs" />
+    <PackageReference Include="Confluent.Kafka" />
+    <PackageReference Include="FvIntegrityAi.Chassis.Messaging.Kafka" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Radar.Sources\Radar.Sources.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Radar.UnitTests" />
+  </ItemGroup>
+
+</Project>

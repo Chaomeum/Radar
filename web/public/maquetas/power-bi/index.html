@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tableros · Radar (maqueta)</title>
+    <link rel="stylesheet" href="assets/mockup.css" />
+    <script src="assets/mockup.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <div class="shell">
+      <!-- SHELL START: copy this header/aside block verbatim into every page; only aria-current changes -->
+      <header class="side" id="lateral">
+        <a class="brand" href="#">
+          <span class="logo" aria-hidden="true"></span>
+          <span><strong>Radar</strong><span class="by">EY Forensic</span></span>
+        </a>
+        <button type="button" class="menu-toggle" aria-controls="nav-principal" aria-expanded="false">Menú</button>
+        <div class="ctx">
+          <span class="ctx-avatar" aria-hidden="true" data-role-avatar>C</span>
+          <span class="ctx-text">
+            <small>Aplicación › cliente</small>
+            <strong>Proyecto Demo › <span data-role-client-label>Compañía Minera Demo S.A.</span></strong>
+          </span>
+        </div>
+        <nav id="nav-principal" aria-label="Principal">
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v10h14V10" /></svg>Inicio</a>
+          <span class="nav-group">Cartera</span>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4" /></svg>Terceros</a>
+          <span class="nav-group">Revisiones</span>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4" /></svg>Nueva búsqueda</a>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>Resultados</a>
+          <span class="nav-group">Seguimiento</span>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4" /></svg>Monitoreo</a>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7Zm4 10a2 2 0 0 0 4 0" /></svg>Notificaciones</a>
+          <span class="nav-group">Análisis</span>
+          <a href="index.html" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2" /></svg>Tableros</a>
+          <span class="nav-group">Catálogo</span>
+          <a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" /></svg>Fuentes</a>
+        </nav>
+        <p class="side-user"><span class="role-badge" data-role-badge>Personal EY</span></p>
+      </header>
+      <!-- SHELL END -->
+
+      <main id="contenido" class="main" tabindex="-1">
+        <p class="mock-banner">Maqueta ilustrativa con datos ficticios. Ruta propuesta: <code>/tableros</code>.</p>
+
+        <div class="page-head">
+          <h1>Tableros</h1>
+          <p>
+            Análisis de tu cartera de terceros y del uso de Radar, incrustados desde Power BI. Los datos provienen
+            de vistas versionadas <code>reporting.v1_*</code> y se actualizan de forma programada.
+          </p>
+        </div>
+
+        <section aria-labelledby="vista-titulo" class="card" style="margin-bottom: var(--space-4)">
+          <h2 id="vista-titulo">Vista por rol</h2>
+          <p>Cambia de rol para ver cómo se presenta el selector de cliente (solo en la maqueta).</p>
+          <div class="role-switch" role="group" aria-label="Rol de la maqueta">
+            <button type="button" class="btn" data-role="staff" aria-pressed="true">Personal EY</button>
+            <button type="button" class="btn secondary" data-role="client" aria-pressed="false">Cliente</button>
+          </div>
+
+          <div class="filter-bar" style="margin-top: var(--space-4)" role="group" aria-label="Cliente del tablero">
+            <div data-role-panel="staff">
+              <div class="field">
+                <label for="cliente">Cliente</label>
+                <select id="cliente">
+                  <option>Compañía Minera Demo S.A.</option>
+                  <option>Distribuidora Norte Demo S.A.</option>
+                  <option>Energía Sur Demo S.A.A.</option>
+                </select>
+                <span class="hint">Solo los clientes que administras.</span>
+              </div>
+            </div>
+            <div data-role-panel="client">
+              <div class="field">
+                <span class="label">Cliente</span>
+                <span class="readonly">Compañía Minera Demo S.A. <span class="badge none">Fijo</span></span>
+                <span class="hint">Tu cliente es fijo; no hay selector.</span>
+              </div>
+            </div>
+            <p class="role-note" style="margin: 0; max-width: 60ch">
+              <span class="role-badge" data-role-panel="staff">Personal EY</span>
+              <span class="role-badge client" data-role-panel="client">Cliente</span>
+              <span data-role-panel="staff">
+                Ves los clientes que administras; el token de inserción incluye el <code>tenant_id</code> del cliente
+                elegido.
+              </span>
+              <span data-role-panel="client">
+                Nunca ves otros clientes: el token de inserción lleva tu <code>tenant_id</code>.
+              </span>
+            </p>
+          </div>
+
+          <p class="alert info" role="note">
+            El rol <strong>Cliente</strong> nunca ve datos de otros clientes. La seguridad por filas (RLS) por
+            <code>tenant_id</code> se aplica en el token de inserción, no en la interfaz (ADR 0010).
+          </p>
+        </section>
+
+        <section aria-labelledby="tableros-titulo">
+          <h2 id="tableros-titulo">Tableros disponibles</h2>
+          <div class="grid cols-2">
+            <article class="card link-card" data-visual="IDX-TERCEROS">
+              <h3>Terceros y coincidencias</h3>
+              <p>
+                Cuántos terceros están en alcance, su nivel de riesgo, país y sector, y en qué fuentes y listas
+                aparecen coincidencias.
+              </p>
+              <p><a class="btn" href="terceros.html">Abrir tablero</a></p>
+              <p class="source-note">Fuente: <code>reporting.v1_dim_supplier</code>, <code>reporting.v1_fact_findings</code></p>
+            </article>
+            <article class="card link-card" data-visual="IDX-USO">
+              <h3>Uso y periodicidad</h3>
+              <p>
+                Búsquedas por periodo, usuario y aplicación; cumplimiento de la frecuencia de monitoreo y terceros
+                sin búsqueda reciente.
+              </p>
+              <p><a class="btn" href="uso.html">Abrir tablero</a></p>
+              <p class="source-note">Fuente: <code>reporting.v1_fact_screenings</code>, <code>reporting.v1_fact_monitoring_coverage</code></p>
+            </article>
+          </div>
+        </section>
+
+        <section aria-labelledby="mas-titulo">
+          <h2 id="mas-titulo">Más información</h2>
+          <ul>
+            <li><a href="calidad.html">Decisiones de calidad</a>: seguridad, rendimiento, accesibilidad y datos.</li>
+            <li><a href="estados.html">Estados del área incrustada</a>: carga, sin datos, sin permiso, errores y datos desactualizados.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

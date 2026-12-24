@@ -1,0 +1,45 @@
+# Files whose string literals may be Spanish, because they must match Spanish third-party content (web pages, API field names, taxonomies, user input).
+# Format: relative path # reason. The list only shrinks: the test fails if an entry no longer needs it. Comments, identifiers, XML docs and log messages are never allowed to be Spanish.
+src/Radar.Api/Screening/CountryResolver.cs # Spanish country names and aliases accepted as input for the subject country
+src/Radar.Contracts/NameNormalizer.cs # Spanish legal-entity suffixes removed before comparing company names
+src/Radar.Sources/AdverseMedia/TextLanguage.cs # Spanish stop words to detect the language of a news article
+src/Radar.Sources/Colombia/SecopScraper.cs # Socrata (datos.gov.co) column names and values, Spanish by the publisher
+src/Radar.Sources/Colombia/SocrataDatasets.cs # Socrata (datos.gov.co) dataset column names, Spanish by the publisher
+src/Radar.Sources/Matching/NormalizedName.cs # Spanish stop words and legal-entity words removed from names before matching
+src/Radar.Sources/Matching/SubjectMentionScorer.cs # Spanish sentence punctuation and accents in the mention scoring of news text
+src/Radar.Sources/Peru/GobPeScraper.cs # gob.pe search JSON field names and Spanish month names of its publication dates
+src/Radar.Sources/Peru/IndecopiScraper.cs # INDECOPI API JSON field names, Spanish by the publisher
+src/Radar.Sources/Peru/OsceScraper.cs # OSCE API JSON field names, Spanish by the publisher
+src/Radar.Sources/Peru/SeaceScraper.cs # SEACE page and API names and values, Spanish by the publisher
+src/Radar.Sources/Peru/SunatPayload.cs # Persisted JSON property names of the SUNAT payload schema v1 (cannot change, D-7)
+src/Radar.Sources/Peru/SunatResultMapper.cs # Spanish labels and status values of the SUNAT page
+src/Radar.Sources/Peru/SunatScraper.cs # Spanish text of the SUNAT page used as selectors
+src/Radar.Sources/Sanctions/ContraloriaScraper.cs # Spanish column headers of the Contraloria workbook
+src/Radar.Sources/Sanctions/IdbScraper.cs # Spanish column label of the IDB sanctions table
+src/Radar.Sources/Sanctions/OefaScraper.cs # Spanish column headers of the OEFA workbook
+src/Radar.Sources/Sanctions/SmvScraper.cs # Spanish form values of the SMV site
+src/Radar.Sources/Sanctions/GacetaBoliviaScraper.cs # Spanish labels of the Gaceta Oficial de Bolivia search results
+src/Radar.Sources/Sanctions/PanamaCompraScraper.cs # Spanish field names of the Panama Compra service
+src/Radar.Sources/Sanctions/VendataScraper.cs # Spanish sheet names of the Vendata workbook
+src/Radar.Sources/Sanctions/GacetaPanamaScraper.cs # Spanish labels of the Gaceta Oficial de Panama search results
+src/Radar.Sources/Sanctions/LavaJatoScraper.cs # Spanish company names and Minjus note titles of the Lava Jato list
+src/Radar.Sources/Sanctions/ArgentinaAnticorruptionScraper.cs # Spanish column names of the Oficina Anticorrupcion open datasets
+src/Radar.Sources/ServiceCollectionExtensions.cs # Contraloria, the proper name of the institution, in the names of two sources
+src/Radar.Api/Screening/CountryNames.cs # Country names in Spanish, shown by the portal and listed in the Excel template
+src/Radar.Api/Suppliers/SupplierRules.cs # Spanish supplier types (Empresa, Persona) accepted as input
+src/Radar.Api/Suppliers/SupplierTemplate.cs # The Excel template is in Spanish: header, example row and type values
+src/Radar.Api/Suppliers/SupplierWorkbookReader.cs # Spanish column names accepted in the header of the supplier file
+src/Radar.Api/Email/MonitoringEmailTemplate.cs # The email to the client is written in Spanish
+src/Radar.Api/Infrastructure/Persistence/DevelopmentSeed.cs # Development-only personas and demo data
+src/Radar.Api/Reports/ReportLabels.cs # The PDF report is written in Spanish: risk, severity and status labels
+src/Radar.Api/Reports/ScreeningReportRenderer.cs # The PDF report is written in Spanish: headings, field names and footer
+src/Radar.Api/Email/UserInvitedEmailTemplate.cs # The invitation email to a portal user is written in Spanish
+src/Radar.Api/Email/UserFirstSignedInEmailTemplate.cs # The first sign-in email to a portal user is written in Spanish
+src/Radar.Api/Email/MonitoringChangesWorkbook.cs # The Excel attached to the email is written in Spanish
+src/Radar.Api/Email/EmailNotificationChannel.cs # The attachment note of the email is written in Spanish
+src/Radar.Api/Suppliers/ThirdPartyTypes.cs # Spanish names of the third party types
+src/Radar.Api/Suppliers/ThirdPartySectors.cs # Spanish names of the sectors
+src/Radar.Api/Suppliers/SupplierInventoryWorkbook.cs # The inventory export is in Spanish
+src/Radar.Api/Suppliers/SupplierService.cs # Spanish text of the review frequency
+src/Radar.Api/Suppliers/ThirdPartyDocumentTypes.cs # Spanish names of the document types
+src/Radar.Api/Monitoring/MonitoringScope.cs # The scope label shown by the portal, the email and the run history is written in Spanish

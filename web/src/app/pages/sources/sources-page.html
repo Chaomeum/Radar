@@ -1,0 +1,176 @@
+<ui-page-header heading="Fuentes">
+  <p>Selecciona el alcance de las fuentes a considerar en las búsquedas</p>
+  <ui-toolbar actions>
+    <button class="btn primary" type="button" [disabled]="!dirty() || saving()" (click)="save()">
+      <ui-icon name="save" /> {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+    </button>
+  </ui-toolbar></ui-page-header
+>
+
+@if (error(); as failure) {
+  <app-error-banner [error]="failure" [retryable]="true" (retry)="retry()" />
+}
+@if (saved()) {
+  <div class="alert info" role="status">Fuentes actualizadas.</div>
+}
+
+@if (loading()) {
+  <ui-empty-state [live]="true">Cargando fuentes…</ui-empty-state>
+} @else {
+  <ui-filter-bar>
+    <ui-search-box
+      label="Buscar fuente"
+      placeholder="Buscar fuente"
+      inputId="source-search"
+      [value]="query()"
+      (valueChange)="setQuery($event)"
+    />
+    <ui-filter-drawer [count]="activeCount()" (cleared)="clear()">
+      <ui-filter-field label="Ámbito" controlId="source-scope">
+        <select id="source-scope" [value]="scope()" (change)="setScope($any($event.target).value)">
+          <option value="">Todos los ámbitos</option>
+          <option value="national">Nacionales</option>
+          <option value="international">Internacionales</option>
+        </select>
+      </ui-filter-field>
+      <ui-filter-field label="Categoría" controlId="source-category">
+        <select
+          id="source-category"
+          [value]="categoryFilter()"
+          (change)="setCategory($any($event.target).value)"
+        >
+          <option value="">Todas las categorías</option>
+          @for (c of categories(); track c) {
+            <option [value]="c">{{ categoryLabel(c) }}</option>
+          }
+        </select>
+      </ui-filter-field>
+      <ui-filter-field label="Aplica a" controlId="source-subject">
+        <select
+          id="source-subject"
+          [value]="subjectFilter()"
+          (change)="setSubject($any($event.target).value)"
+        >
+          <option value="">Todos los tipos</option>
+          <option value="Person">Persona natural</option>
+          <option value="Company">Persona jurídica</option>
+        </select>
+      </ui-filter-field>
+      <ui-filter-field label="Selección" controlId="source-selection">
+        <select
+          id="source-selection"
+          [value]="selection()"
+          (change)="setSelection($any($event.target).value)"
+        >
+          <option value="">Todas</option>
+          <option value="chosen">Elegidas</option>
+          <option value="not-chosen">No elegidas</option>
+        </select>
+      </ui-filter-field>
+    </ui-filter-drawer>
+    <span class="chosen">{{ selected().size }} elegidas</span>
+  </ui-filter-bar>
+  <div class="table-card">
+    <div class="scroll">
+      <table aria-label="Catálogo de fuentes">
+        <thead>
+          <tr>
+            <th scope="col" class="check">
+              <input
+                type="checkbox"
+                aria-label="Elegir todas las de esta página"
+                [checked]="allPageSelected()"
+                (change)="togglePage()"
+              />
+            </th>
+            @for (col of columns; track col.key) {
+              <th scope="col" [attr.aria-sort]="ariaSort(col.key)">
+                <button type="button" class="sort" (click)="sortBy(col.key)">
+                  {{ col.label }}
+                  @if (sortKey() === col.key) {
+                    <span aria-hidden="true">{{ sortAsc() ? '↑' : '↓' }}</span>
+                  }
+                </button>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (source of pageRows(); track source.code) {
+            <tr [class.off]="!selected().has(source.code)">
+              <td class="check">
+                <input
+                  type="checkbox"
+                  [attr.aria-label]="'Elegir ' + source.name"
+                  [checked]="selected().has(source.code)"
+                  [disabled]="source.isActive === false"
+                  (change)="toggle(source.code)"
+                />
+              </td>
+              <td class="name">
+                <button
+                  type="button"
+                  class="cell-link"
+                  aria-haspopup="dialog"
+                  [title]="source.description"
+                  (click)="open(source)"
+                >
+                  <strong>{{ source.name }}</strong>
+                </button>
+                @if (source.isActive === false) {
+                  <span class="badge off">Deshabilitada</span>
+                }
+                <code class="code">{{ source.code }}</code>
+              </td>
+              <td>
+                {{ scopeLabel(source) }}
+                @if (appliesTo(source); as applies) {
+                  <span class="applies">{{ applies }}</span>
+                }
+                @if (needsDocument(source)) {
+                  <span class="applies">Requiere documento</span>
+                }
+              </td>
+              <td>
+                <span class="badge info">{{ categoryLabel(source.category) }}</span>
+              </td>
+              <td>{{ source.cacheTtlHours }} h</td>
+              <td class="date">{{ source.updatedAt | fecha }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6">
+                <ui-empty-state>Ninguna fuente coincide con el filtro.</ui-empty-state>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <ui-pager
+      [label]="rangeLabel()"
+      [page]="page()"
+      [pages]="pageCount()"
+      [size]="pageSize()"
+      (sizeChange)="setPageSize($event)"
+      (step)="goTo(page() + $event)"
+    />
+  </div>
+}
+
+@if (opened(); as source) {
+  <ui-dialog
+    [drawer]="true"
+    [label]="'Fuente ' + source.name"
+    width="min(760px, 100vw)"
+    (closed)="close()"
+  >
+    <app-source-panel
+      [source]="source"
+      [canManage]="canManage"
+      (changed)="changed($event)"
+      (removed)="removed($event)"
+    />
+  </ui-dialog>
+}

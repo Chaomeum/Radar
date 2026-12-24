@@ -1,0 +1,42 @@
+name: security
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 5 * * 1"
+
+permissions: {}
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-review:
+    if: github.event.pull_request.draft == false
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ey-org/fv-repository-workflow/.github/workflows/dependency-review.yml@ce668afa5d21bc61f044bc1f483dee60b0673e51 # v2.1.1 + EY runner group (fv-repository-workflow PR #9; re-pin to main after merge)
+
+  secrets:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on:
+      group: ey_linux_custom_latest_2_8_vnet
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # PRs scan only their commits; push and schedule scan the whole history. Any finding fails the job.
+      - uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+        with:
+          extra_args: --results=verified,unknown

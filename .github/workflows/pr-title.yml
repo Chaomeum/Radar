@@ -1,0 +1,12 @@
+name: pr-title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  title:
+    uses: ey-org/fv-repository-workflow/.github/workflows/pr-title.yml@ce668afa5d21bc61f044bc1f483dee60b0673e51 # v2.1.1 + EY runner group (fv-repository-workflow PR #9; re-pin to main after merge)

@@ -1,0 +1,185 @@
+<ui-dialog
+  [drawer]="true"
+  [label]="'Claves de API de ' + name()"
+  width="min(860px, 100vw)"
+  (closed)="closed.emit()"
+>
+  <div class="panel-head">
+    <h2>Claves de API · {{ name() }}</h2>
+  </div>
+  <div class="panel-body keys">
+    @if (error(); as failure) {
+      <app-error-banner [error]="failure" />
+    }
+    @if (notice(); as message) {
+      <div class="alert info" role="status">{{ message }}</div>
+    }
+
+    <div class="bar toolbar">
+      <button
+        type="button"
+        class="btn primary"
+        aria-controls="issue-form"
+        [attr.aria-expanded]="formOpen()"
+        [disabled]="limitReached()"
+        (click)="formOpen.set(!formOpen())"
+      >
+        Emitir clave
+      </button>
+      @if (limitReached()) {
+        <span class="hint">
+          Ya hay {{ maxActive }} claves activas. Revoca una o espera a que venza para emitir otra.
+        </span>
+      }
+    </div>
+
+    @if (formOpen() && !limitReached()) {
+      <form id="issue-form" class="issue" (ngSubmit)="issue()">
+        <fieldset class="roles">
+          <legend>Roles de la clave</legend>
+          @for (option of roles; track option.role) {
+            <label class="role">
+              <input
+                type="checkbox"
+                [name]="option.role"
+                [checked]="selected().has(option.role)"
+                (change)="toggleRole(option.role, $any($event.target).checked)"
+              />
+              {{ option.label }} <code>{{ option.role }}</code>
+            </label>
+          }
+        </fieldset>
+        <div class="field">
+          <label for="key-days">Vencimiento (días)</label>
+          <input
+            id="key-days"
+            name="days"
+            type="number"
+            min="1"
+            [max]="maxDays"
+            step="1"
+            inputmode="numeric"
+            [value]="days()"
+            [attr.aria-invalid]="daysValid() ? null : 'true'"
+            aria-describedby="key-days-hint"
+            (input)="setDays($any($event.target).value)"
+          />
+          <span class="hint" id="key-days-hint">Entre 1 y {{ maxDays }} días; por defecto 180.</span>
+        </div>
+        <div class="bar">
+          <button type="submit" class="btn primary" [disabled]="!canIssue()" aria-describedby="key-need">
+            Emitir
+          </button>
+          <button type="button" class="btn" (click)="formOpen.set(false)">Cancelar</button>
+          <span id="key-need" class="hint">
+            @if (!selected().size) {
+              Elige al menos un rol.
+            }
+          </span>
+        </div>
+      </form>
+    }
+    @if (loading()) {
+      <ui-empty-state [live]="true">Cargando claves…</ui-empty-state>
+    } @else if (!keys().length) {
+      <ui-empty-state>Esta aplicación aún no tiene claves de API.</ui-empty-state>
+    } @else {
+      <div class="scroll">
+        <table aria-label="Claves de API de la aplicación">
+          <thead>
+            <tr>
+              <th scope="col">Clave</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Vence</th>
+              <th scope="col">Último uso</th>
+              <th scope="col">Roles</th>
+              <th scope="col" class="actions">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (key of page().rows; track key.id) {
+              <tr>
+                <th scope="row" [title]="created(key)">
+                  <code>{{ key.keyId }}</code>
+                  <span class="sr-only">. {{ created(key) }}</span>
+                </th>
+                <td>
+                  <span class="status" [attr.data-status]="key.status">{{
+                    statusLabel(key.status)
+                  }}</span>
+                </td>
+                <td class="nowrap" [title]="date(key.expiresAt, true)">
+                  {{ date(key.expiresAt) }}
+                  @if (key.status === 'Active') {
+                    <span class="hint">{{ relative(key.expiresAt) }}</span>
+                  }
+                </td>
+                <td class="nowrap">
+                  @if (key.lastUsedAt; as used) {
+                    <span [title]="date(used, true)">{{ relative(used) }}</span>
+                  } @else {
+                    <span class="hint">Nunca</span>
+                  }
+                </td>
+                <td class="nowrap" [title]="rolesTitle(key.roles)">{{ rolesLine(key.roles) }}</td>
+                <td class="actions">
+                  @if (key.status === 'Active') {
+                    <button
+                      type="button"
+                      class="btn"
+                      [disabled]="busy()"
+                      [attr.aria-label]="'Revocar clave ' + key.keyId"
+                      (click)="revoke(key)"
+                    >
+                      Revocar
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <ui-pager
+        [label]="page().label"
+        [page]="page().page"
+        [pages]="page().pages"
+        [size]="page().size"
+        (sizeChange)="paging.setSize('keys', $event)"
+        (step)="paging.step('keys', $event, page())"
+      />
+    }
+  </div>
+</ui-dialog>
+
+@if (issued(); as created) {
+  <ui-dialog
+    dialogRole="alertdialog"
+    [elevated]="true"
+    width="min(34rem, 100%)"
+    labelledBy="issued-title"
+    describedBy="issued-warning"
+    (closed)="closeIssued()"
+  >
+    <h2 id="issued-title">Clave emitida</h2>
+    <p id="issued-warning" class="alert warning" role="alert">
+      Copia la clave ahora: no se volverá a mostrar. Si la pierdes, revócala y emite otra.
+    </p>
+    <label for="issued-key">Clave completa</label>
+    <input
+      id="issued-key"
+      class="secret"
+      type="text"
+      readonly
+      [value]="created.key"
+      (focus)="$any($event.target).select()"
+    />
+    <div class="bar">
+      <button type="button" class="btn" (click)="closeIssued()">Cerrar</button>
+      <button type="button" class="btn primary" cdkFocusInitial (click)="copyIssued()">
+        {{ copied() ? 'Copiada' : 'Copiar clave' }}
+      </button>
+    </div>
+    <span class="hint" role="status">{{ copied() ? 'Clave copiada al portapapeles.' : '' }}</span>
+  </ui-dialog>
+}

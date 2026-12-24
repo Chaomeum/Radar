@@ -1,0 +1,121 @@
+name: cd
+
+# Radar has four images (api, worker, web, python), published as components of one version; python is not deployed.
+# Only qa for now: docker-release still releases one image per repository.
+
+on:
+  push:
+    branches: [main, "hotfix/**"]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/CODEOWNERS"
+
+permissions:
+  contents: read
+  packages: read
+
+# One run at a time: main and hotfix/** deploy to the same QA VM, and the shared deploy refuses an older version
+# than the one deployed, so overlapping runs made the older one fail.
+concurrency:
+  group: cd-qa
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    uses: ey-org/fv-repository-workflow/.github/workflows/dotnet-verify.yml@ce668afa5d21bc61f044bc1f483dee60b0673e51 # v2.1.1 + EY runner group (fv-repository-workflow PR #9; re-pin to main after merge)
+    with:
+      solution: Radar.slnx
+      docker-build-check: false
+      # The chassis comes from the ey-org GitHub Packages feed, read with the job's token.
+      github-packages-owner: ey-org
+      fail-on-vulnerable: true
+
+  verify-web:
+    uses: ey-org/fv-repository-workflow/.github/workflows/node-verify.yml@ce668afa5d21bc61f044bc1f483dee60b0673e51 # v2.1.1 + EY runner group (fv-repository-workflow PR #9; re-pin to main after merge)
+    with:
+      working-directory: web
+      package-manager: pnpm
+      test-args: --watch=false
+
+  verify-python:
+    runs-on:
+      group: ey_linux_custom_latest_2_8_vnet
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: workers/python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: workers/python/requirements-dev.txt
+      - name: Install the locked dependencies
+        run: |
+          pip install --require-hashes -r requirements-dev.txt
+          pip install --no-deps -e .
+      - name: Test
+        run: python -m pytest
+
+  publish:
+    needs: [verify, verify-web, verify-python]
+    strategy:
+      matrix:
+        include:
+          - component: api
+            context: .
+            dockerfile: src/Radar.Api/Dockerfile
+          - component: worker
+            context: .
+            dockerfile: src/Radar.Worker/Dockerfile
+          - component: web
+            context: web
+            dockerfile: web/Dockerfile
+          # Published only: deploy-qa lists its own components, so python is not deployed (INTERPOL is off, D-1).
+          - component: python
+            context: workers/python
+            dockerfile: workers/python/Dockerfile
+    permissions:
+      contents: write
+      packages: write
+    uses: ey-org/fv-repository-workflow/.github/workflows/docker-publish-rc.yml@ce668afa5d21bc61f044bc1f483dee60b0673e51 # v2.1.1 + EY runner group (fv-repository-workflow PR #9; re-pin to main after merge)
+    with:
+      base-version: ${{ vars.BASE_VERSION || '0.1.0' }}
+      component: ${{ matrix.component }}
+      docker-context: ${{ matrix.context }}
+      dockerfile: ${{ matrix.dockerfile }}
+      github-packages-owner: ey-org
+      scan-blocking: true
+
+  deploy-qa:
+    needs: publish
+    strategy:
+      fail-fast: false
+      # One VM: parallel pulls broke the layer extraction of api and worker (containerd lchown error).
+      max-parallel: 1
+      matrix:
+        component: [api, worker, web]
+    permissions:
+      id-token: write
+      contents: read
+      packages: read
+      deployments: write
+    uses: ey-org/fv-repository-workflow/.github/workflows/azure-vm-deploy.yml@ce668afa5d21bc61f044bc1f483dee60b0673e51 # v2.1.1 + EY runner group (fv-repository-workflow PR #9; re-pin to main after merge)
+    with:
+      version: ${{ needs.publish.outputs.version }}
+      target: qa
+      component: ${{ matrix.component }}
+      allow-downgrade: ${{ startsWith(github.ref, 'refs/heads/hotfix/') }}
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      VM_RESOURCE_GROUP: ${{ secrets.VM_RESOURCE_GROUP }}
+      VM_NAME: ${{ secrets.VM_NAME }}
+      # APP_ENV_API, APP_ENV_WORKER or APP_ENV_WEB of the qa environment.
+      APP_ENV: ${{ secrets[format('APP_ENV_{0}', matrix.component)] }}

@@ -1,0 +1,47 @@
+using Radar.Api.Domain.Monitoring;
+using Radar.Contracts;
+
+namespace Radar.Api.Monitoring;
+
+/// <summary>Compares the findings of two screenings of the same supplier.</summary>
+public static class FindingsDiff
+{
+    /// <summary>
+    /// A finding of the previous screening counts as resolved only when its source answered the new screening too, so a source that failed
+    /// this time does not make every finding disappear. When the previous screening had no findings (of the sources that answered now)
+    /// and the new one has some, the supplier has <see cref="SupplierChangeKind.NewFindings"/>.
+    /// </summary>
+    /// <param name="previous">The previous screening.</param>
+    /// <param name="current">The screening of the run.</param>
+    /// <returns>The classification and the changed findings.</returns>
+    public static FindingsDiffResult Compare(FindingsSnapshot previous, FindingsSnapshot current)
+    {
+        ArgumentNullException.ThrowIfNull(previous);
+        ArgumentNullException.ThrowIfNull(current);
+        var before = Distinct(previous.Findings.Where(finding => current.AnsweredSources.Contains(finding.Source)));
+        var now = Distinct(current.Findings);
+
+        var added = now.Where(pair => !before.ContainsKey(pair.Key)).Select(pair => pair.Value).ToList();
+        var removed = before.Where(pair => !now.ContainsKey(pair.Key)).Select(pair => pair.Value).ToList();
+        var worse = now
+            .Where(pair => before.TryGetValue(pair.Key, out var old) && Severities.Rank(pair.Value.Severity) > Severities.Rank(old.Severity))
+            .Select(pair => (Now: pair.Value, Before: before[pair.Key]))
+            .ToList();
+
+        var changes = new List<FindingChange>();
+        changes.AddRange(added.Select(finding => new FindingChange(FindingChangeKind.New, finding.Source, finding.Type, finding.Name, finding.Severity, null)));
+        changes.AddRange(worse.Select(pair => new FindingChange(FindingChangeKind.SeverityIncreased, pair.Now.Source, pair.Now.Type, pair.Now.Name, pair.Now.Severity, pair.Before.Severity)));
+        changes.AddRange(removed.Select(finding => new FindingChange(FindingChangeKind.Resolved, finding.Source, finding.Type, finding.Name, finding.Severity, null)));
+
+        var kind = changes.Count == 0
+            ? SupplierChangeKind.Unchanged
+            : before.Count == 0 ? SupplierChangeKind.NewFindings : SupplierChangeKind.Changed;
+        return new FindingsDiffResult(kind, changes, added.Count, removed.Count, worse.Count);
+    }
+
+    /// <summary>One finding per fingerprint, keeping the most severe when a source repeats it.</summary>
+    private static Dictionary<string, FindingFact> Distinct(IEnumerable<FindingFact> findings) =>
+        findings
+            .GroupBy(finding => finding.Fingerprint, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.OrderByDescending(finding => Severities.Rank(finding.Severity)).First(), StringComparer.Ordinal);
+}

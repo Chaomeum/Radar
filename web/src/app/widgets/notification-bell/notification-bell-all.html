@@ -1,0 +1,74 @@
+@if (counts().length) {
+  <div class="clients" role="group" aria-label="Filtrar por cliente">
+    <button type="button" class="chip" [attr.aria-pressed]="!client()" (click)="filter(null)">
+      Todos <span class="n">{{ total() }}<span class="sr-only"> sin leer</span></span>
+    </button>
+    @for (c of counts(); track c.tenantId) {
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="client() === c.tenantId"
+        (click)="filter(c.tenantId)"
+      >
+        {{ c.tenantName }}
+        <span class="n">{{ c.count }}<span class="sr-only"> sin leer</span></span>
+      </button>
+    }
+  </div>
+}
+@if (error(); as e) {
+  <div class="state" role="alert">
+    <strong>No pudimos cargar las notificaciones de los clientes.</strong>
+    <span>{{ e.message }}</span>
+    <button type="button" class="btn" (click)="load()">Reintentar</button>
+  </div>
+} @else if (items(); as list) {
+  @if (list.length) {
+    <ul>
+      @for (n of list; track n.id) {
+        <li #row class="ni with-client" [class.unread]="!n.readAt">
+          <span class="badge" aria-hidden="true">
+            <ui-seal [code]="n.tenantCode" [logo]="logo(n.tenantCode)" />
+          </span>
+          <button type="button" class="go" (click)="go(n)">
+            {{ title(n) }}
+            @if (!n.readAt) {
+              <span class="sr-only">, sin leer</span>
+            }
+          </button>
+          <p class="meta">
+            <span class="who">{{ n.tenantName }}</span><span aria-hidden="true">·</span>
+            @if (runOrigin(n); as origin) {
+              <span>{{ origin }}</span><span aria-hidden="true">·</span>
+            }
+            <time [attr.datetime]="n.createdAt">{{ n.createdAt | fecha }}</time>
+          </p>
+          @if (!n.readAt) {
+            <button
+              type="button"
+              class="act"
+              [attr.aria-label]="'Marcar como leída para ' + n.tenantName"
+              title="Marcar como leída"
+              (click)="markRead(n, row)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m5 12.5 4.5 4.5L19 7" />
+              </svg>
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <div class="state">
+      <strong>Bandeja al día</strong>
+      <span>Ningún cliente tiene notificaciones por ahora.</span>
+    </div>
+  }
+} @else {
+  <p class="state" role="status">Cargando…</p>
+}
+@if (failure(); as message) {
+  <p class="failure" role="alert">{{ message }}</p>
+}
+<p class="sr-only" role="status">{{ status() }}</p>

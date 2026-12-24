@@ -1,0 +1,40 @@
+{
+  "name": "radar-web",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve --configuration development --port 4300",
+    "build": "ng build --configuration production --progress=false",
+    "build:dev": "ng build --configuration development --progress=false",
+    "watch": "ng build --watch --configuration development --progress=false",
+    "test": "node scripts/check-conventions.mjs && ng test"
+  },
+  "private": true,
+  "packageManager": "pnpm@10.12.4",
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0",
+    "pnpm": ">=10.12.0 <11"
+  },
+  "dependencies": {
+    "@angular/cdk": "^22.2.6",
+    "@angular/common": "^22.2.5",
+    "@angular/compiler": "^22.2.5",
+    "@angular/core": "^22.2.5",
+    "@angular/forms": "^22.2.5",
+    "@angular/platform-browser": "^22.2.5",
+    "@angular/router": "^22.2.5",
+    "@azure/msal-browser": "^5.31.0",
+    "rxjs": "~7.8.2",
+    "tslib": "^2.9.1"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.2.6",
+    "@angular/cli": "^22.2.6",
+    "@angular/compiler-cli": "^22.2.5",
+    "axe-core": "^4.14.1",
+    "jsdom": "^31.0.1",
+    "prettier": "^3.9.10",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.1"
+  }
+}

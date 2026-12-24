@@ -1,0 +1,274 @@
+<header class="page-head">
+  <div>
+    <h1>Integración</h1>
+    <p>
+      Cómo consume Radar cualquier aplicación: cómo hace la solicitud, cómo se autentica y cómo le
+      devolvemos el resultado.
+    </p>
+  </div>
+</header>
+
+@if (error(); as failure) {
+  <app-error-banner [error]="failure" [retryable]="true" (retry)="retry()" />
+}
+
+<section class="card block">
+  <div class="block-head">
+    <h2>Aplicación</h2>
+    <div class="pickers">
+      <div class="dd" (keydown.escape)="closeMenu($event)">
+        <span class="dd-label">Proyecto</span>
+        <button
+          type="button"
+          class="dd-trigger"
+          [attr.aria-expanded]="open() === 'app'"
+          (click)="toggle('app')"
+        >
+          <span>{{ app()?.name ?? 'Selecciona' }}</span>
+          <span class="caret" aria-hidden="true">▾</span>
+        </button>
+        @if (open() === 'app') {
+          <ul class="dd-menu">
+            @for (a of apps(); track a.code) {
+              <li>
+                <button
+                  type="button"
+                  [class.on]="a.code === app()?.code"
+                  [attr.aria-pressed]="a.code === app()?.code"
+                  (click)="pickApp(a)"
+                >
+                  {{ a.name }}
+                  <small>{{ a.code }}</small>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      <div class="dd" (keydown.escape)="closeMenu($event)">
+        <span class="dd-label">Cliente de ejemplo</span>
+        <button
+          type="button"
+          class="dd-trigger"
+          [disabled]="!tenants().length"
+          [attr.aria-expanded]="open() === 'tenant'"
+          (click)="toggle('tenant')"
+        >
+          <span>{{ tenant()?.name ?? 'Sin clientes' }}</span>
+          <span class="caret" aria-hidden="true">▾</span>
+        </button>
+        @if (open() === 'tenant') {
+          <ul class="dd-menu">
+            @for (t of tenants(); track t.code) {
+              <li>
+                <button
+                  type="button"
+                  [class.on]="t.code === tenant()?.code"
+                  [attr.aria-pressed]="t.code === tenant()?.code"
+                  (click)="pickTenant(t)"
+                >
+                  {{ t.name }}
+                  <small>{{ t.code }}</small>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (app(); as a) {
+    <div class="table-wrap">
+      <table class="grid" aria-label="Clientes y su header de acceso">
+        <thead>
+          <tr>
+            <th scope="col">Cliente</th>
+            <th scope="col">Header <code>X-Radar-Tenant</code></th>
+            <th scope="col">Fuentes habilitadas</th>
+            <th scope="col">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of tenantsPage().rows; track t.code) {
+            <tr [class.sel]="t.code === tenant()?.code" (click)="pickTenant(t)">
+              <td>
+                <button
+                  type="button"
+                  class="row-pick"
+                  [attr.aria-pressed]="t.code === tenant()?.code"
+                  (click)="pickTenant(t); $event.stopPropagation()"
+                >
+                  <strong>{{ t.name }}</strong>
+                </button>
+              </td>
+              <td>
+                <code>{{ t.code }}</code>
+              </td>
+              <td>
+                <span class="chips">
+                  @for (s of t.sources; track s) {
+                    <span class="chip">{{ s }}</span>
+                  } @empty {
+                    <span class="muted">Ninguna</span>
+                  }
+                </span>
+              </td>
+              <td>
+                <span class="badge" [class.success]="t.isActive">{{
+                  t.isActive ? 'Activo' : 'Inactivo'
+                }}</span>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="muted">Este proyecto aún no tiene clientes.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <ui-pager
+      [label]="tenantsPage().label"
+      [page]="tenantsPage().page"
+      [pages]="tenantsPage().pages"
+      [size]="tenantsPage().size"
+      (sizeChange)="paging.setSize('tenants', $event)"
+      (step)="paging.step('tenants', $event, tenantsPage())"
+    />
+    <dl class="meta">
+      <div>
+        <dt>URL base</dt>
+        <dd>
+          <code>{{ baseUrl }}</code>
+        </dd>
+      </div>
+      <div>
+        <dt>Aplicación (solo desarrollo)</dt>
+        <dd>
+          <code>X-Radar-Application: {{ a.code }}</code>
+        </dd>
+      </div>
+      <div>
+        <dt>Autenticación</dt>
+        <dd>Bearer JWT de Entra ID. Sin JWT solo en desarrollo local.</dd>
+      </div>
+    </dl>
+  }
+</section>
+
+<section class="card block">
+  <h2>Flujo de una solicitud</h2>
+  <ol class="steps">
+    @for (step of steps; track step.title; let i = $index) {
+      <li>
+        <span class="num">{{ i + 1 }}</span>
+        <strong>{{ step.title }}</strong>
+        <small>{{ step.text }}</small>
+      </li>
+    }
+  </ol>
+</section>
+
+<section class="card block">
+  <h2>Endpoints</h2>
+  <p class="note lead">
+    Para integrarte solo necesitas <strong>2 llamadas</strong>: crear la búsqueda y leer el
+    resultado (o esperar el webhook). El resto es opcional.
+  </p>
+  <div class="table-wrap">
+    <table class="grid" aria-label="Endpoints de la API">
+      <thead>
+        <tr>
+          <th scope="col">Método</th>
+          <th scope="col">Ruta</th>
+          <th scope="col">Para qué sirve</th>
+          <th scope="col">Uso</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of endpointsPage().rows; track e.method + e.path) {
+          <tr>
+            <td>
+              <span [class]="'verb ' + e.method.toLowerCase()">{{ e.method }}</span>
+            </td>
+            <td>
+              <code>{{ e.path }}</code>
+            </td>
+            <td>{{ e.purpose }}</td>
+            <td>
+              <span class="badge" [class.success]="e.essential">{{
+                e.essential ? 'Esencial' : 'Opcional'
+              }}</span>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <ui-pager
+    [label]="endpointsPage().label"
+    [page]="endpointsPage().page"
+    [pages]="endpointsPage().pages"
+    [size]="endpointsPage().size"
+    (sizeChange)="paging.setSize('endpoints', $event)"
+    (step)="paging.step('endpoints', $event, endpointsPage())"
+  />
+  <p class="note">
+    Todas las rutas van versionadas y están documentadas en
+    <a [href]="docsUrl" target="_blank" rel="noopener"
+      >Swagger<span class="sr-only"> (se abre en una pestaña nueva)</span></a
+    >
+    (OpenAPI). Los errores usan <code>application/problem+json</code> y traen un
+    <code>code</code> estable: programa contra él, no contra el texto.
+  </p>
+  <p class="note">
+    Si tu aplicación nombra el tipo de sujeto con otras palabras (por ejemplo «Persona Natural»),
+    regístralas en <a routerLink="/mapeo-de-tipos">Mapeo de tipos</a>.
+  </p>
+</section>
+
+<section class="card block">
+  <h2>Ejemplos</h2>
+  <div class="tabs" role="tablist" aria-label="Ejemplos de uso" (keydown)="onTabKey($event)">
+    @for (s of samples(); track s.key) {
+      <button
+        type="button"
+        role="tab"
+        [id]="'tab-' + s.key"
+        aria-controls="sample-panel"
+        [class.on]="s.key === sampleKey()"
+        [attr.aria-selected]="s.key === sampleKey()"
+        [tabindex]="s.key === sampleKey() ? 0 : -1"
+        (click)="sampleKey.set(s.key)"
+      >
+        {{ s.tab }}
+      </button>
+    }
+  </div>
+  @if (sample(); as s) {
+    <div
+      class="sample"
+      id="sample-panel"
+      role="tabpanel"
+      tabindex="0"
+      [attr.aria-labelledby]="'tab-' + sampleKey()"
+    >
+      <h3>{{ s.title }}</h3>
+      <p>{{ s.text }}</p>
+      <div class="code-head">
+        <span>{{ s.key === 'webhook' || s.key === 'verify' ? 'Contenido' : 'Solicitud' }}</span>
+        <button type="button" class="btn small" (click)="copy(s.request)">
+          {{ copied() === s.request ? 'Copiado' : 'Copiar' }}
+        </button>
+      </div>
+      <pre>{{ s.request }}</pre>
+      @if (s.response) {
+        <div class="code-head">
+          <span>{{ s.key === 'webhook' ? 'Cabeceras que enviamos' : 'Respuesta' }}</span>
+        </div>
+        <pre>{{ s.response }}</pre>
+      }
+    </div>
+  }
+</section>

@@ -1,0 +1,73 @@
+<div class="picker">
+  <button
+    type="button"
+    class="picker-trigger"
+    [attr.aria-expanded]="open()"
+    (click)="open.set(!open())"
+  >
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+    <span>{{ summary() }}</span>
+    <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+  </button>
+  @if (open()) {
+    <div class="picker-backdrop" (click)="open.set(false)"></div>
+    <div
+      class="picker-panel"
+      role="group"
+      aria-label="Fuentes disponibles"
+      (keydown.escape)="close($event)"
+    >
+      <input
+        class="picker-search"
+        type="search"
+        placeholder="Buscar..."
+        aria-label="Buscar fuente"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
+      <div class="picker-actions">
+        <button type="button" class="picker-all" (click)="markAll()">
+          {{ allMarked() ? 'Quitar todas' : 'Marcar todas' }} ({{ list().length }})
+        </button>
+      </div>
+      <div class="picker-group">Fuentes</div>
+      <div class="picker-list">
+        @for (source of list(); track source.code) {
+          <label class="picker-row" [class.on]="chosen().has(source.code)">
+            <input
+              type="checkbox"
+              [checked]="chosen().has(source.code)"
+              (change)="toggle(source.code)"
+            />
+            <span class="picker-name">{{ source.name }}</span>
+            <span class="picker-kind"
+              >{{ category(source) }} ·
+              {{ countryName(source.country) }}</span
+            >
+          </label>
+        } @empty {
+          <p class="picker-empty">Ninguna fuente coincide.</p>
+        }
+      </div>
+    </div>
+  }
+</div>
+@if (showChips() && chosen().size) {
+  <div class="picked">
+    @for (source of picked(); track source.code) {
+      <span class="chip">
+        {{ source.name || source.code }}
+        <button
+          type="button"
+          [attr.aria-label]="'Quitar ' + source.name"
+          (click)="toggle(source.code)"
+        >
+          ×
+        </button>
+      </span>
+    }
+  </div>
+}

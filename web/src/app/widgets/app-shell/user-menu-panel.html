@@ -1,0 +1,107 @@
+<div
+  class="me"
+  role="dialog"
+  aria-label="Cuenta"
+  tabindex="-1"
+  [id]="panelId()"
+  [class.side]="rail()"
+  [style.left.px]="place().left"
+  [style.bottom.px]="place().bottom"
+  (keydown.escape)="closed.emit(true)"
+  (focusout)="onFocusOut($event)"
+>
+  <div class="me-head">
+    <span class="avatar lg" aria-hidden="true">
+      @if (auth.photo(); as src) {
+        <img [src]="src" alt="" />
+      } @else {
+        {{ initials() }}
+      }
+    </span>
+    <div class="who">
+      <strong>{{ name() }}</strong>
+      @if (auth.me()?.email; as email) {
+        <span class="email">{{ email }}</span>
+      }
+      <span class="role">{{ role() }}</span>
+    </div>
+  </div>
+  <div class="sep"></div>
+  <div class="mi row">
+    <span class="mi-label" [id]="panelId() + '-theme'">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3a9 9 0 1 0 0 18V3Z" />
+        <circle cx="12" cy="12" r="9" />
+      </svg>
+      Tema
+    </span>
+    <div
+      class="seg"
+      role="radiogroup"
+      [attr.aria-labelledby]="panelId() + '-theme'"
+      [style.--seg-i]="prefs.theme() === 'system' ? 0 : prefs.theme() === 'light' ? 1 : 2"
+      (keydown)="onThemeKey($event)"
+    >
+      <span class="seg-thumb" aria-hidden="true"></span>
+      @for (t of themes; track t.value) {
+        <button
+          type="button"
+          role="radio"
+          [attr.data-theme-option]="t.value"
+          [attr.aria-checked]="prefs.theme() === t.value"
+          [attr.aria-label]="t.label"
+          [attr.title]="t.label"
+          [tabIndex]="prefs.theme() === t.value ? 0 : -1"
+          (click)="prefs.setTheme(t.value)"
+        >
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="t.icon" /></svg>
+        </button>
+      }
+    </div>
+  </div>
+  <div class="sep"></div>
+  <a class="mi" routerLink="/configuracion" (click)="closed.emit(false)">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M4 7h10m4 0h2M4 17h2m4 0h10M14 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0ZM6 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z"
+      />
+    </svg>
+    Configuración
+  </a>
+  <button type="button" class="mi" (click)="shortcuts.emit()">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8" />
+    </svg>
+    Atajos de teclado
+    <kbd class="end">?</kbd>
+  </button>
+  <button type="button" class="mi" aria-haspopup="dialog" (click)="help.emit()">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01" />
+    </svg>
+    Ayuda
+  </button>
+  @if (flags.feedbackUrl(); as feedback) {
+    <a
+      class="mi"
+      [href]="feedback"
+      target="_blank"
+      rel="noopener noreferrer"
+      (click)="closed.emit(false)"
+    >
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 5h16v11H9l-5 4V5Z" />
+      </svg>
+      Enviar comentarios
+      <span class="sr-only">(se abre en otra pestaña)</span>
+    </a>
+  }
+  <div class="sep"></div>
+  <button type="button" class="mi" (click)="logout()">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" />
+    </svg>
+    Cerrar sesión
+  </button>
+</div>

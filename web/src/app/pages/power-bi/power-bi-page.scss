@@ -1,0 +1,31 @@
+.mock {
+  margin: 0 0 var(--space-4);
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.tabs a {
+  padding: 8px 14px;
+  border-bottom: 3px solid transparent;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+}
+.tabs a:hover {
+  color: var(--text);
+}
+.tabs a.on {
+  color: var(--text);
+  border-bottom-color: var(--brand);
+}
+.mockup {
+  display: block;
+  width: 100%;
+  // Initial height until the mockup loads and fit() sizes it to its content.
+  height: 70vh;
+  border: 0;
+}

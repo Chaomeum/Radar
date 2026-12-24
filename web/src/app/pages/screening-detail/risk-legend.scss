@@ -1,0 +1,33 @@
+.legend {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+
+  h4 {
+    margin: 0 0 var(--space-1);
+  }
+  p {
+    margin: 0 0 var(--space-2);
+  }
+  h5 {
+    margin: var(--space-3) 0 var(--space-1);
+    font-size: 0.875rem;
+  }
+  ul {
+    margin: 0;
+    padding-left: var(--space-5);
+    font-size: 0.875rem;
+  }
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.relevance {
+  margin: 0;
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 0.75rem;
+}

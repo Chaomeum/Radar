@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <UserSecretsId>035e910a-e795-470e-a8b8-9ee739b1eb6b</UserSecretsId>
+    <RootNamespace>Radar.Worker</RootNamespace>
+    <Description>Worker C# de Radar: ejecuta las búsquedas de los perfiles Http y Browser (OFAC, ONU, SUNAT y medios adversos) y publica los resultados en Kafka. No accede a la base de datos.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DotNetEnv" />
+    <PackageReference Include="FvIntegrityAi.Chassis.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Radar.Execution\Radar.Execution.csproj" />
+  </ItemGroup>
+
+</Project>

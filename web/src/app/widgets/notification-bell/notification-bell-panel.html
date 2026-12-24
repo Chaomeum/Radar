@@ -1,0 +1,219 @@
+<div
+  id="notificaciones-panel"
+  class="pop"
+  role="dialog"
+  aria-labelledby="notificaciones-titulo"
+  tabindex="-1"
+  [class.side]="rail()"
+  [style.left.px]="place().left"
+  [style.bottom.px]="place().bottom"
+  [style.width.px]="place().width"
+  [style.max-height.px]="place().maxHeight"
+  (keydown.escape)="onEscape($event)"
+  (focusout)="onFocusOut($event)"
+>
+  <div class="head">
+    <h2 id="notificaciones-titulo">Notificaciones</h2>
+    <span class="client">{{
+      allClients() && tab() === 'inbox' ? 'Todos los clientes' : tenant.currentName()
+    }}</span>
+  </div>
+  <div class="tabs" role="tablist" aria-labelledby="notificaciones-titulo">
+    @for (t of tabs; track t.id; let i = $index) {
+      <button
+        type="button"
+        role="tab"
+        class="tab"
+        [id]="'notificaciones-tab-' + t.id"
+        aria-controls="notificaciones-pestana"
+        [attr.aria-selected]="tab() === t.id"
+        [tabIndex]="tab() === t.id ? 0 : -1"
+        (click)="select(t.id)"
+        (keydown)="onTabKey($event, i)"
+      >
+        {{ t.label }}
+        @if (t.id === 'inbox' && unread.count() > 0) {
+          <span class="n"
+            >{{ unread.count() > 99 ? '99+' : unread.count()
+            }}<span class="sr-only"> sin leer</span></span
+          >
+        }
+      </button>
+    }
+    <span class="ink" aria-hidden="true"></span>
+  </div>
+  @if (admin() && tab() === 'inbox') {
+    <div class="scope" role="group" aria-label="Clientes de la bandeja">
+      <button type="button" [attr.aria-pressed]="!allClients()" (click)="allClients.set(false)">
+        Este cliente
+      </button>
+      <button type="button" [attr.aria-pressed]="allClients()" (click)="allClients.set(true)">
+        Todos los clientes
+      </button>
+    </div>
+  }
+  <div
+    id="notificaciones-pestana"
+    class="list"
+    role="tabpanel"
+    tabindex="0"
+    [attr.aria-labelledby]="'notificaciones-tab-' + tab()"
+  >
+    @if (tab() !== 'mail') {
+      @let archive = tab() === 'archive';
+      @if (!archive && allClients()) {
+        <app-notification-bell-all (closed)="closed.emit($event)" />
+      } @else if (archive ? archivedError() : error(); as e) {
+        <div class="state" role="alert">
+          <strong>No pudimos cargar {{ archive ? 'el archivo' : 'las notificaciones' }}.</strong>
+          <span>{{ e.message }}</span>
+          <button type="button" class="btn" (click)="archive ? loadArchived() : load()">
+            Reintentar
+          </button>
+        </div>
+      } @else if (archive ? archived() : items(); as list) {
+        @if (list.length) {
+          <ul>
+            @for (n of list; track n.id) {
+              <li #row class="ni" [class.unread]="!n.readAt">
+                <span class="sev" [class.news]="hasNews(n)" aria-hidden="true"></span>
+                <button type="button" class="go" (click)="go(n)">
+                  {{ title(n) }}
+                  @if (!n.readAt) {
+                    <span class="sr-only">, sin leer</span>
+                  }
+                </button>
+                <p class="meta">
+                  @if (runOrigin(n); as origin) {
+                    <span>{{ origin }}</span><span aria-hidden="true">·</span>
+                  }
+                  <time [attr.datetime]="n.createdAt">{{ n.createdAt | fecha }}</time>
+                </p>
+                <span class="acts">
+                  @if (!n.readAt) {
+                    <button
+                      type="button"
+                      class="act"
+                      aria-label="Marcar como leída"
+                      title="Marcar como leída"
+                      (click)="markRead(n, row)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m5 12.5 4.5 4.5L19 7" />
+                      </svg>
+                    </button>
+                  }
+                  @if (archive) {
+                    <button
+                      type="button"
+                      class="act"
+                      aria-label="Devolver a la bandeja"
+                      title="Devolver a la bandeja"
+                      (click)="setArchived(n, row, false)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 5h16v4H4zm1 4v10h14V9M12 17v-5m-2.5 2.5L12 12l2.5 2.5" />
+                      </svg>
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      class="act"
+                      aria-label="Archivar"
+                      title="Archivar"
+                      (click)="setArchived(n, row, true)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 5h16v4H4zm1 4v10h14V9M10 13h4" />
+                      </svg>
+                    </button>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        } @else if (archive) {
+          <div class="state">
+            <strong>Nada archivado</strong>
+            <span>Lo que archives desde la Bandeja queda aquí para todo el equipo.</span>
+          </div>
+        } @else {
+          <div class="state">
+            <strong>Bandeja al día</strong>
+            <span>Te avisaremos cuando termine una revisión de monitoreo de tus terceros.</span>
+          </div>
+        }
+      } @else {
+        <p class="state" role="status">Cargando…</p>
+      }
+    } @else {
+      @if (mailError(); as e) {
+        <div class="state" role="alert">
+          <strong>No pudimos cargar los correos.</strong>
+          <span>{{ e.message }}</span>
+          <button type="button" class="btn" (click)="loadMail()">Reintentar</button>
+        </div>
+      } @else if (mail(); as list) {
+        @if (list.length) {
+          <ul>
+            @for (d of list; track d.id) {
+              <li class="ni">
+                <span class="sev" [class]="mailStatus[d.status].tone" aria-hidden="true"></span>
+                @if (d.monitoringRunId) {
+                  <a
+                    class="go"
+                    routerLink="/monitoreo"
+                    [queryParams]="{ corrida: d.monitoringRunId }"
+                    (click)="closed.emit(onPage('/monitoreo'))"
+                    >{{ d.subject }}</a
+                  >
+                } @else {
+                  <span class="go">{{ d.subject }}</span>
+                }
+                <p class="meta">
+                  <span>{{ mailStatus[d.status].label }}</span><span aria-hidden="true">·</span>
+                  <span class="who">{{ d.recipient }}</span><span aria-hidden="true">·</span>
+                  <time [attr.datetime]="d.sentAt ?? d.createdAt">{{
+                    d.sentAt ?? d.createdAt | fecha
+                  }}</time>
+                </p>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="state">
+            <strong>Sin correos enviados</strong>
+            <span
+              >Aquí verás los resúmenes de monitoreo que Radar envió por correo a tu equipo.</span
+            >
+          </div>
+        }
+      } @else {
+        <p class="state" role="status">Cargando…</p>
+      }
+    }
+  </div>
+  @if (failure(); as message) {
+    <p class="failure" role="alert">{{ message }}</p>
+  }
+  @if (tab() !== 'mail') {
+    <p id="notificaciones-panel-nota" class="shared">
+      Lo que marques como leído o archives cambia para todo el equipo del cliente.
+    </p>
+  }
+  <div class="foot">
+    @if (tab() === 'inbox' && !allClients()) {
+      <button
+        type="button"
+        class="link"
+        aria-describedby="notificaciones-panel-nota"
+        [disabled]="busy() || !hasUnread()"
+        (click)="markAll()"
+      >
+        Marcar todo como leído
+      </button>
+    }
+    <a routerLink="/notificaciones" (click)="closed.emit(onPage('/notificaciones'))">Ver todas</a>
+  </div>
+  <p class="sr-only" role="status">{{ status() }}</p>
+</div>

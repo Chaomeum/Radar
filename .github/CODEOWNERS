@@ -1,0 +1,7 @@
+# .github/CODEOWNERS
+
+# Contributors own application code
+*                       @ey-org/forensic-valley-platform-team-contributors
+
+# CI/CD workflows and repo config - admins
+/.github/               @ey-org/forensic-valley-platform-team-admins
