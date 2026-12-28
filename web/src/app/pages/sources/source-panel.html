@@ -74,8 +74,10 @@
       <dd>{{ category() }}</dd>
       <dt>Consulta a</dt>
       <dd>{{ subjects() }}</dd>
-      <dt>Requiere</dt>
-      <dd>{{ requirements() }}</dd>
+      <dt>Datos de consulta</dt>
+      <dd>{{ parameters().key }}</dd>
+      <dt>Verificación de identidad</dt>
+      <dd>{{ parameters().guidance }}</dd>
       <dt>Ejecución</dt>
       <dd>{{ source().executionProfile }}</dd>
       @if (!canManage()) {

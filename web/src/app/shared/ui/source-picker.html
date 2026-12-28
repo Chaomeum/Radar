@@ -42,10 +42,14 @@
               [checked]="chosen().has(source.code)"
               (change)="toggle(source.code)"
             />
-            <span class="picker-name">{{ source.name }}</span>
+            <span class="picker-name"
+              >{{ source.name }}
+              @if (showParameters()) {
+                <small class="muted">{{ parameters(source).key }}</small>
+              }
+            </span>
             <span class="picker-kind"
-              >{{ category(source) }} ·
-              {{ countryName(source.country) }}</span
+              >{{ category(source) }} · {{ countryName(source.country) }}</span
             >
           </label>
         } @empty {

@@ -52,6 +52,7 @@ describe('SourcePanel', () => {
     const { root, button } = render(false);
     expect(root.querySelector('h2')?.textContent).toContain('SUNAT');
     expect(root.textContent).toContain('24 h');
+    expect(root.textContent).toContain('RUC válido de 11 dígitos');
     expect(root.textContent).toContain('Personas jurídicas');
     expect(root.querySelector('a[href="https://sunat.example"]')).not.toBeNull();
     expect(root.querySelector('app-source-endpoints')).not.toBeNull();

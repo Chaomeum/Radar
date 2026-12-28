@@ -54,7 +54,7 @@ describe('SourcesPage', () => {
     const { root } = await render(false);
     expect(headers(root).slice(1)).toEqual([
       'Fuente',
-      'Ámbito',
+      'Ámbito y datos de consulta',
       'Categoría',
       'Caché',
       'Actualizada',

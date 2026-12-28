@@ -108,6 +108,9 @@
   flex: 1;
   min-width: 0;
 }
+.picker-name small {
+  display: block;
+}
 .picker-kind {
   color: var(--muted);
   font-size: 0.8125rem;

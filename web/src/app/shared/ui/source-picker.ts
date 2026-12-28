@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
+import { sourceParameters } from '../../entities/source-parameters';
 import { SOURCE_CATEGORY } from '../../entities/labels';
 import { countryName } from '../../entities/countries';
 import type { SourceInfo } from '../../entities/radar.models';
@@ -6,6 +7,8 @@ import type { SourceInfo } from '../../entities/radar.models';
 /** Campos que el selector necesita de una fuente. */
 export type PickableSource = Pick<SourceInfo, 'code' | 'name' | 'category'> & {
   country: string | null;
+  requirements?: SourceInfo['requirements'];
+  subjectTypes?: SourceInfo['subjectTypes'];
 };
 
 /** Selector desplegable de fuentes con búsqueda, «marcar todas» y chips de lo elegido. Sin selección = el contenedor decide el significado (`emptySummary`). */
@@ -17,6 +20,8 @@ export type PickableSource = Pick<SourceInfo, 'code' | 'name' | 'category'> & {
 })
 export class SourcePicker {
   protected readonly countryName = countryName;
+  protected readonly parameters = sourceParameters;
+  readonly showParameters = input(false);
   readonly sources = input.required<readonly PickableSource[]>();
   readonly chosen = model<ReadonlySet<string>>(new Set());
   /** Texto del botón cuando no hay ninguna elegida; si se omite, muestra «0 seleccionadas». */

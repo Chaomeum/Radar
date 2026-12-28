@@ -95,10 +95,16 @@ import type { CreateScreeningRequest, SourceInfo, SubjectType } from '../../enti
           <span class="hint">Tu cliente no tiene fuentes seleccionadas.</span>
         } @else {
           <!-- Sin chips: con muchas fuentes la lista crecía sin límite; el resumen y el contador bastan. -->
-          <ui-source-picker [sources]="available()" [(chosen)]="chosen" [showChips]="false" />
+          <ui-source-picker
+            [sources]="available()"
+            [(chosen)]="chosen"
+            [showChips]="false"
+            [showParameters]="true"
+          />
         }
         <span class="hint"
-          >Todas vienen marcadas; quita las que no necesites. Elige al menos una.</span
+          >Elige al menos una fuente. El documento identifica al tercero en Radar. Solo algunas
+          fuentes lo usan para buscar o verificar coincidencias.</span
         >
         @if (preview(); as p) {
           <p class="preview" role="status">

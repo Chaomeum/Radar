@@ -15,12 +15,11 @@ import { DirtyGuard } from '../../core/ui/dirty-guard';
 import { countryName } from '../../entities/countries';
 import { SOURCE_CATEGORY } from '../../entities/labels';
 import type { SourceInfo } from '../../entities/radar.models';
+import { sourceParameters } from '../../entities/source-parameters';
 import { SourceEndpoints } from './source-endpoints';
 import { isInternational } from './sources-catalogue';
 
 type Draft = Pick<SourceInfo, 'description' | 'cacheTtlHours' | 'timeoutSeconds'>;
-
-const REQUIREMENT: Record<string, string> = { country: 'País', taxId: 'Documento' };
 
 /**
  * Detalle de una fuente en el panel lateral: configuración, direcciones y, solo para quien administra,
@@ -71,12 +70,7 @@ export class SourcePanel implements OnInit {
       .subjectTypes.map((t) => (t === 'Company' ? 'Personas jurídicas' : 'Personas naturales'))
       .join(' y '),
   );
-  protected readonly requirements = computed(
-    () =>
-      this.source()
-        .requirements.map((r) => REQUIREMENT[r.field] ?? r.field)
-        .join(', ') || '—',
-  );
+  protected readonly parameters = computed(() => sourceParameters(this.source()));
 
   constructor() {
     inject(DirtyGuard).register(() => this.dirty(), inject(DestroyRef));

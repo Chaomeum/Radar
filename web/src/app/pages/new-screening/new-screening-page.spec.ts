@@ -40,6 +40,7 @@ describe('NewScreeningPage', () => {
     (root.querySelector('.picker-trigger') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(root.querySelectorAll('.picker-row input[type=checkbox]').length).toBe(1);
+    expect(root.querySelector('.picker-row small')?.textContent).toContain('Nombre o razón social');
 
     type(root.querySelector('#name') as HTMLInputElement, 'ACME SAC');
     type(root.querySelector('#taxId') as HTMLInputElement, '20100070970');

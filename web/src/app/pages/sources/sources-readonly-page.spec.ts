@@ -14,7 +14,7 @@ describe('SourcesReadonlyPage', () => {
     fixture.detectChanges();
     controller.expectOne('/api/v1/sources').flush([
       {
-        code: 'pe-sunat',
+        code: 'SUNAT',
         name: 'SUNAT',
         description: 'Registro tributario',
         country: 'PE',
@@ -30,6 +30,9 @@ describe('SourcesReadonlyPage', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelectorAll('tbody tr').length).toBe(1);
     expect(root.textContent).toContain('Perú');
+    expect(root.querySelector('details summary')?.textContent).toContain(
+      'RUC válido de 11 dígitos',
+    );
     expect(root.querySelector('tbody button, tbody input[type=checkbox]')).toBeNull();
     const link = root.querySelector('tbody a') as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('https://www.sunat.gob.pe');

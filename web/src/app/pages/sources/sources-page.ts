@@ -17,7 +17,8 @@ import {
 import type { SourceAdmin, SourceInfo, SubjectType } from '../../entities/radar.models';
 import { SOURCE_CATEGORY } from '../../entities/labels';
 import { countryName } from '../../entities/countries';
-import { appliesTo, needsDocument } from '../../entities/source-applicability';
+import { sourceParameters } from '../../entities/source-parameters';
+import { appliesTo } from '../../entities/source-applicability';
 import { fromAdmin, isInternational } from './sources-catalogue';
 import { SourcePanel } from './source-panel';
 
@@ -51,7 +52,7 @@ export class SourcesPage implements OnInit {
 
   protected readonly columns: { key: SortKey; label: string }[] = [
     { key: 'name', label: 'Fuente' },
-    { key: 'scope', label: 'Ámbito' },
+    { key: 'scope', label: 'Ámbito y datos de consulta' },
     { key: 'category', label: 'Categoría' },
     { key: 'cache', label: 'Caché' },
     { key: 'updatedAt', label: 'Actualizada' },
@@ -102,7 +103,10 @@ export class SourcesPage implements OnInit {
     const direction = this.sortAsc() ? 1 : -1;
     const rows = this.sources().filter(
       (s) =>
-        (!q || `${s.name} ${s.code} ${s.description}`.toLowerCase().includes(q)) &&
+        (!q ||
+          `${s.name} ${s.code} ${s.description} ${sourceParameters(s).key}`
+            .toLowerCase()
+            .includes(q)) &&
         (!scope || (scope === 'international') === isInternational(s)) &&
         (!category || s.category === category) &&
         (!subject || s.subjectTypes.includes(subject as SubjectType)) &&
@@ -239,7 +243,7 @@ export class SourcesPage implements OnInit {
   }
 
   protected readonly appliesTo = appliesTo;
-  protected readonly needsDocument = needsDocument;
+  protected readonly parameters = sourceParameters;
 
   protected categoryLabel(category: SourceInfo['category']): string {
     return SOURCE_CATEGORY[category] ?? category;

@@ -1,6 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RadarApi, type UiError, uiError } from '../../core/api/radar-api';
 import { ErrorBanner } from '../../core/ui/error-banner';
+import { sourceParameters } from '../../entities/source-parameters';
+import { appliesTo } from '../../entities/source-applicability';
 import { SOURCE_CATEGORY } from '../../entities/labels';
 import type { SourceCategory, SourceInfo } from '../../entities/radar.models';
 import { CountryNamePipe, EmptyState, PageHeader, Pager, PagingState } from '../../shared/ui';
@@ -11,9 +13,7 @@ import { CountryNamePipe, EmptyState, PageHeader, Pager, PagingState } from '../
   imports: [ErrorBanner, PageHeader, EmptyState, CountryNamePipe, Pager],
   template: `
     <ui-page-header heading="Fuentes">
-      <p>
-        Selecciona el alcance de las fuentes a considerar en las búsquedas. EY gestiona esta lista.
-      </p>
+      <p>Consulta los datos que utiliza cada fuente. EY gestiona esta lista.</p>
     </ui-page-header>
     @if (error(); as failure) {
       <app-error-banner [error]="failure" [retryable]="true" (retry)="load()" />
@@ -46,7 +46,19 @@ import { CountryNamePipe, EmptyState, PageHeader, Pager, PagingState } from '../
                     <span class="badge info">{{ category(s.category) }}</span>
                   </td>
                   <td>{{ s.country ? (s.country | countryName) : 'Internacional' }}</td>
-                  <td>{{ s.description }}</td>
+                  <td>
+                    {{ s.description }}
+                    <details>
+                      <summary>Datos de consulta · {{ parameters(s).key }}</summary>
+                      @if (appliesTo(s); as type) {
+                        <p>
+                          Tipo de sujeto ·
+                          {{ type === 'Ambas' ? 'Persona natural o jurídica' : type }}
+                        </p>
+                      }
+                      <p>{{ parameters(s).guidance }}</p>
+                    </details>
+                  </td>
                   <td>
                     <span class="badge" [class]="s.isActive === false ? 'neutral' : 'success'">
                       {{ s.isActive === false ? 'Deshabilitada' : 'Activa' }}
@@ -96,6 +108,8 @@ export class SourcesReadonlyPage implements OnInit {
   protected readonly loading = signal(true);
   protected readonly error = signal<UiError | null>(null);
 
+  protected readonly parameters = sourceParameters;
+  protected readonly appliesTo = appliesTo;
   protected category = (key: string) => SOURCE_CATEGORY[key as SourceCategory] ?? key;
 
   ngOnInit(): void {

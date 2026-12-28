@@ -20,7 +20,7 @@
   <ui-filter-bar>
     <ui-search-box
       label="Buscar fuente"
-      placeholder="Buscar fuente"
+      placeholder="Fuente, RUC, DNI o nombre"
       inputId="source-search"
       [value]="query()"
       (valueChange)="setQuery($event)"
@@ -127,9 +127,7 @@
                 @if (appliesTo(source); as applies) {
                   <span class="applies">{{ applies }}</span>
                 }
-                @if (needsDocument(source)) {
-                  <span class="applies">Requiere documento</span>
-                }
+                <span class="applies">{{ parameters(source).key }}</span>
               </td>
               <td>
                 <span class="badge info">{{ categoryLabel(source.category) }}</span>
