@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Radar.Api/Screening/RiskLevels.cs" />
+    <Compile Include="../../src/Radar.Api/Domain/Screening/RiskLevel.cs" />
+    <Compile Include="../../src/Radar.Contracts/Severities.cs" />
+  </ItemGroup>
+</Project>
