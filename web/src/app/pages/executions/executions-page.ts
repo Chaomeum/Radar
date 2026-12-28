@@ -16,6 +16,7 @@ import {
   activeFilters,
   rangeLabel,
 } from '../../shared/ui';
+import { ExecutionReference } from './execution-reference';
 import { ExecutionCalls } from './execution-calls';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { SCREENING_STATUS, formatDuration, label, tone } from '../../entities/labels';
@@ -42,6 +43,7 @@ import type {
     Icon,
     Toolbar,
     ExecutionCalls,
+    ExecutionReference,
   ],
   template: `
     <ui-page-header heading="Historial de ejecuciones">
@@ -102,7 +104,7 @@ import type {
                 <th scope="col">Aplicación</th>
                 <th scope="col">Cliente</th>
                 <th scope="col">Sujeto</th>
-                <th scope="col">Referencia</th>
+                <th scope="col">Referencia de origen</th>
                 <th scope="col">Estado</th>
                 <th scope="col">Fuentes</th>
                 <th scope="col">Solicitada</th>
@@ -136,7 +138,12 @@ import type {
                       }
                     </div>
                   </td>
-                  <td class="muted">{{ row.externalReference || '—' }}</td>
+                  <td>
+                    <app-execution-reference
+                      [reference]="row.externalReference"
+                      [application]="row.applicationName"
+                    />
+                  </td>
                   <td>
                     <span class="badge" [class]="badgeTone(row.status)">{{
                       statusLabel(row.status)
