@@ -27,6 +27,27 @@ public sealed class AdverseMediaReuseTests
     private static readonly JsonSerializerOptions PayloadOptions = new(JsonSerializerOptions.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
 
     [Fact]
+    public async Task equal_scores_and_dates_select_the_same_articles_regardless_of_feed_order()
+    {
+        var items = Enumerable.Range(1, 31).Select(i => $"""
+            <item><title>Cosapi denuncia corrupción en caso {i}</title>
+            <link>https://example.org/{i}</link>
+            <pubDate>Mon, 30 Nov 2026 02:03:00 GMT</pubDate></item>
+            """).ToArray();
+
+        static async Task<string[]> SelectedAsync(IEnumerable<string> entries)
+        {
+            var rss = $"<rss version='2.0'><channel>{string.Concat(entries)}</channel></rss>";
+            var result = await RunAsync(new CountingRiskClassifier(), null, rss);
+            return [.. Read(result).Articles.Where(a => a.Classification is not null).Select(a => a.Title).Order(StringComparer.Ordinal)];
+        }
+
+        var forward = await SelectedAsync(items);
+        Assert.Equal(30, forward.Length);
+        Assert.Equal(forward, await SelectedAsync(items.Reverse()));
+    }
+
+    [Fact]
     public async Task a_live_search_stores_the_classification_key_and_the_next_search_reuses_the_classification()
     {
         var first = new CountingRiskClassifier();

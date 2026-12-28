@@ -100,6 +100,7 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
             .Select(article => (Article: article, Score: SubjectMentionScorer.Find(subject.Name, subject.Type, Excerpt(article), options.MinMentionScore).Score))
             .OrderByDescending(item => item.Score)
             .ThenByDescending(item => item.Article.PublishedAt ?? DateTimeOffset.MinValue)
+            .ThenBy(item => NewsDeduplicator.UrlKey(item.Article.ResolvedUrl ?? item.Article.Link), StringComparer.Ordinal)
             .Take(options.MaxArticles)
             .Select(item => item.Article)
             .ToList();
@@ -119,6 +120,7 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
         var ranked = screened
             .OrderByDescending(article => article.Excerpt.Score)
             .ThenByDescending(article => article.Article.PublishedAt ?? DateTimeOffset.MinValue)
+            .ThenBy(article => NewsDeduplicator.UrlKey(article.Url), StringComparer.Ordinal)
             .ToList();
         var classifier = ReusingRiskClassifier.For(_classifier, query, AdverseMediaPayload.SchemaVersion, ReadClassifications, _logger);
         foreach (var article in ranked.Skip(options.MaxClassifications))
@@ -137,7 +139,8 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
                     .Where(article => AdverseFacts.IsFinding(article.Classification, options.MinRelevance))
                     .OrderByDescending(article => Severities.Rank(article.Classification!.MostSevere?.Severity))
                     .ThenByDescending(article => article.Classification!.Relevance)
-                    .ThenByDescending(article => article.Article.PublishedAt ?? DateTimeOffset.MinValue),
+                    .ThenByDescending(article => article.Article.PublishedAt ?? DateTimeOffset.MinValue)
+                    .ThenBy(article => NewsDeduplicator.UrlKey(article.Url), StringComparer.Ordinal),
                 article => article.Url,
                 article => article.Article.Title,
                 article => article.Article.PublishedAt)
