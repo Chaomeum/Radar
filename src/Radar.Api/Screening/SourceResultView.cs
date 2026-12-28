@@ -13,4 +13,38 @@ public sealed record SourceResultView(
     bool FromCache,
     string? ErrorCode,
     string? ErrorMessage,
-    ResultView? Result);
+    ResultView? Result)
+{
+    public string? ReviewCode
+    {
+        get
+        {
+            if (Status != SearchStatus.Completed || Result is not { } result)
+            {
+                return "MissingResult";
+            }
+
+            bool Flag(string key) => result.Payload.ValueKind == JsonValueKind.Object &&
+                result.Payload.TryGetProperty(key, out var flag) && flag.ValueKind == JsonValueKind.True;
+
+            if (Source == "OFAC" && Flag("otherTypeNameMatch"))
+            {
+                return "VerifySubjectType";
+            }
+
+            if (result.IsPartial)
+            {
+                return "PartialResult";
+            }
+
+            if (Source == "AM" && Flag("limitReached"))
+            {
+                return "ProcessingLimit";
+            }
+
+            return ((result.HasMatches || result.MatchCount > 0) && result.Findings.Count == 0) ||
+                result.Findings.Any(finding => Severities.Rank(finding.Severity) == 0)
+                ? "MissingSeverity" : null;
+        }
+    }
+}

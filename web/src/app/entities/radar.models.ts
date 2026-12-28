@@ -377,6 +377,7 @@ export interface SourceResult {
 }
 
 export interface SourceOutcome {
+  reviewCode?: string | null;
   source: string;
   sourceName: string;
   category: SourceCategory;

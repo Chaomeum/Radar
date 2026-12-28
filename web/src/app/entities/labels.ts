@@ -33,7 +33,7 @@ export const SEARCH_STATUS: Record<SearchStatus, { label: string; tone: Tone }> 
 };
 
 export const RISK_LEVEL: Record<RiskLevel, { label: string; tone: Tone }> = {
-  None: { label: 'Sin riesgo', tone: 'success' },
+  None: { label: 'Sin severidad asignada', tone: 'neutral' },
   Low: { label: 'Riesgo bajo', tone: 'info' },
   Medium: { label: 'Riesgo medio', tone: 'warning' },
   High: { label: 'Riesgo alto', tone: 'danger' },

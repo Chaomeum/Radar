@@ -37,9 +37,15 @@
     <div class="status">
       <span class="badge" [class]="statusTone(s.status)">{{ statusLabel(s.status) }}</span>
       @if (subject(); as subj) {
-        <span class="badge risk" [class]="riskTone(subj.riskLevel)">{{
-          riskLabel(subj.riskLevel)
-        }}</span>
+        @if (subj.riskLevel === 'None') {
+          <span class="badge risk" [class]="requiresReview() ? 'warning' : 'neutral'">{{
+            requiresReview() ? 'No concluyente' : 'Sin hallazgos'
+          }}</span>
+        } @else {
+          <span class="badge risk" [class]="riskTone(subj.riskLevel)">{{
+            riskLabel(subj.riskLevel)
+          }}</span>
+        }
       }
       <ui-report-download
         [subject]="s.subject.name"
@@ -65,6 +71,10 @@
         {{ cancelling() ? 'Cancelando…' : 'Cancelar búsqueda' }}
       </button>
     </div>
+  }
+
+  @if (subject() && !inProgress() && requiresReview()) {
+    <app-coverage-note [items]="searchesByOutcome()" />
   }
 
   <app-applicability-note
@@ -101,7 +111,13 @@
                   @if (matchCount(item); as n) {
                     <strong>{{ n }}</strong>
                   } @else if (item.search.status === 'Completed') {
-                    <span class="muted">Sin coincidencias</span>
+                    @if (!subject()) {
+                      <span class="muted">Cargando resultado…</span>
+                    } @else if (item.review) {
+                      <span class="badge warning">Revisar</span>
+                    } @else {
+                      <span class="muted">Sin coincidencias</span>
+                    }
                   } @else {
                     <span class="badge" [class]="searchTone(item.search.status)">{{
                       searchLabel(item.search.status)

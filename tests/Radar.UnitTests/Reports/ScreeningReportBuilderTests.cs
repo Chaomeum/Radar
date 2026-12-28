@@ -10,6 +10,56 @@ public sealed class ScreeningReportBuilderTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 8, 15, 0, 0, TimeSpan.Zero);
 
+    [Theory]
+    [InlineData(SearchStatus.Skipped)]
+    [InlineData(SearchStatus.Expired)]
+    [InlineData(SearchStatus.Failed)]
+    [InlineData(SearchStatus.Completed)]
+    public void missing_results_cannot_resolve_earlier_findings(SearchStatus status)
+    {
+        var missing = Source("AM", 0) with { Status = status, Result = null };
+        var previous = Results(Source("AM", 1, Finding("Media", "High", "Previous")));
+        var model = ScreeningReportBuilder.Build(Screening(ScreeningOrigin.Automatic), Results(missing), previous, Now);
+
+        Assert.True(model.RequiresReview);
+        Assert.Null(model.Comparison);
+        Assert.Equal("MissingResult", missing.ReviewCode);
+    }
+
+    [Theory]
+    [InlineData("OFAC", "otherTypeNameMatch", "VerifySubjectType")]
+    [InlineData("AM", "limitReached", "ProcessingLimit")]
+    public void a_warning_changes_neither_risk_nor_count(string code, string flag, string expected)
+    {
+        var source = Source(code, 0);
+        var payload = JsonSerializer.SerializeToElement(new Dictionary<string, bool> { [flag] = true });
+        var warned = source with { Result = source.Result! with { Payload = payload } };
+        var model = ScreeningReportBuilder.Build(Screening(ScreeningOrigin.Manual), Results(warned), null, Now);
+
+        Assert.Equal(expected, warned.ReviewCode);
+        Assert.True(model.RequiresReview);
+        Assert.Equal(RiskLevel.None, model.RiskLevel);
+        Assert.Equal(0, model.TotalMatches);
+        Assert.NotEmpty(ScreeningReportRenderer.Render(model));
+    }
+
+    [Fact]
+    public void partial_coverage_preserves_high_risk_and_prevents_comparison_in_either_direction()
+    {
+        var source = Source("AM", 1, Finding("Media", "High", "Current"));
+        var partial = Results(source with { Result = source.Result! with { IsPartial = true } });
+        var automatic = Screening(ScreeningOrigin.Automatic);
+        var model = ScreeningReportBuilder.Build(automatic, partial, Results(source), Now);
+
+        Assert.True(model.RequiresReview);
+        Assert.Equal(RiskLevel.High, model.RiskLevel);
+        Assert.Null(model.Comparison);
+        Assert.Null(ScreeningReportBuilder.Build(automatic, Results(source), partial, Now).Comparison);
+        Assert.False(ScreeningReportBuilder.Build(automatic, Results(Source("AM", 0)), null, Now).RequiresReview);
+        Assert.True(ScreeningReportBuilder.Build(automatic, Results(), null, Now).RequiresReview);
+        Assert.True(ScreeningReportBuilder.Build(automatic, Results(Source("AM", 1)), null, Now).RequiresReview);
+    }
+
     [Fact]
     public void the_model_totals_the_matches_and_lists_only_medium_and_high_findings_as_relevant()
     {

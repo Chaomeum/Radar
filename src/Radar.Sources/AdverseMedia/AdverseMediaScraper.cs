@@ -95,15 +95,15 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
 
         var now = _timeProvider.GetUtcNow();
         var since = now.AddDays(-options.LookbackDays);
-        var candidates = NewsDeduplicator.Merge(fetched.SelectMany(edition => edition.Articles.Select(article => article with { Providers = article.Providers.Count == 0 ? [edition.Provider] : article.Providers })))
+        var eligible = NewsDeduplicator.Merge(fetched.SelectMany(edition => edition.Articles.Select(article => article with { Providers = article.Providers.Count == 0 ? [edition.Provider] : article.Providers })))
             .Where(article => article.PublishedAt is not { } published || published >= since)
             .Select(article => (Article: article, Score: SubjectMentionScorer.Find(subject.Name, subject.Type, Excerpt(article), options.MinMentionScore).Score))
             .OrderByDescending(item => item.Score)
             .ThenByDescending(item => item.Article.PublishedAt ?? DateTimeOffset.MinValue)
             .ThenBy(item => NewsDeduplicator.UrlKey(item.Article.ResolvedUrl ?? item.Article.Link), StringComparer.Ordinal)
-            .Take(options.MaxArticles)
             .Select(item => item.Article)
             .ToList();
+        var candidates = eligible.Take(options.MaxArticles).ToList();
         var editionOf = fetched
             .SelectMany(edition => edition.Articles.Select(article => (article.Link, edition.Edition)))
             .GroupBy(item => item.Link, StringComparer.Ordinal)
@@ -134,7 +134,7 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
             (article, token) => new ValueTask(ReviewAsync(article, query, options, classifier, token)));
 
         // Syndicated copies of an article are one fact (ADR 0015): the most severe copy represents the group.
-        var adverseFacts = FactGroups.ByUrlOrTitleNearDate(
+        var groups = FactGroups.ByUrlOrTitleNearDate(
                 screened
                     .Where(article => AdverseFacts.IsFinding(article.Classification, options.MinRelevance))
                     .OrderByDescending(article => Severities.Rank(article.Classification!.MostSevere?.Severity))
@@ -144,8 +144,8 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
                 article => article.Url,
                 article => article.Article.Title,
                 article => article.Article.PublishedAt)
-            .Take(options.MaxFindings)
             .ToList();
+        var adverseFacts = groups.Take(options.MaxFindings).ToList();
         var adverse = adverseFacts.Select(group => group[0]).ToList();
         foreach (var article in adverseFacts.SelectMany(group => group))
         {
@@ -186,6 +186,9 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
                     edition.ErrorCode)),
             ],
             IsPartial = fetched.Any(edition => edition.Error is not null),
+            BeyondArticleLimit = eligible.Count - candidates.Count,
+            BeyondClassificationLimit = Math.Max(0, ranked.Count - options.MaxClassifications),
+            BeyondFindingLimit = groups.Count - adverseFacts.Count,
             ArticlesFound = screened.Count,
             ArticlesDiscarded = screened.Count(article => article.DiscardReason is not null),
             ArticlesDownloaded = screened.Count(article => article.FinalUrl is not null),

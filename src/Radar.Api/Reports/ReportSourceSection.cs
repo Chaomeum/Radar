@@ -10,4 +10,5 @@ public sealed record ReportSourceSection(
     SearchStatus Status,
     int MatchCount,
     string? ErrorMessage,
-    IReadOnlyList<ReportFinding> Findings);
+    IReadOnlyList<ReportFinding> Findings,
+    string? ReviewNote = null);

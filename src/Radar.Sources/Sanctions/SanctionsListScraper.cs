@@ -15,6 +15,7 @@ public abstract class SanctionsListScraper : ISourceScraper, IDisposable
     /// <summary>Version of the matching rules, stored in every finding.</summary>
     public const string ClassifierVersion = "name-match-v2";
 
+    private const string TypeWarning = "No match for the selected type. An identical normalized name exists under another type. Verify the subject type.";
     /// <summary>From this name score a match is strong (High); below it is a possible homonym (Low).</summary>
     private const double StrongScore = 95;
 
@@ -66,6 +67,7 @@ public abstract class SanctionsListScraper : ISourceScraper, IDisposable
             ListDate = list.PublishedAt,
             RetrievedAt = list.RetrievedAt,
             EntriesScreened = screened,
+            OtherTypeNameMatch = SourceCode == OfacScraper.Code && matches.Count == 0 && OfacScraper.HasOtherTypeName(list, subject) ? true : null,
             MinScore = minScore,
             Query = new SanctionsQueryPayload
             {
@@ -81,7 +83,9 @@ public abstract class SanctionsListScraper : ISourceScraper, IDisposable
         {
             HasMatches = matches.Count > 0,
             MatchCount = matches.Count,
-            Summary = Summarize(matches, screened, list),
+            Summary = payload.OtherTypeNameMatch == true
+                ? TypeWarning
+                : Summarize(matches, screened, list),
             PayloadSchemaVersion = SanctionsPayload.SchemaVersion,
             Payload = SourceScrapeResult.ToPayload(payload),
             Findings = [.. matches.Select(ToFinding)],
@@ -247,6 +251,8 @@ public abstract class SanctionsListScraper : ISourceScraper, IDisposable
                 string.Join(", ", match.Programs),
                 match.DetailsUrl,
             ]),
-            "No matches were found with the configured minimum score.");
+            payload.OtherTypeNameMatch == true
+                ? TypeWarning
+                : "No matches were found with the configured minimum score.");
     }
 }

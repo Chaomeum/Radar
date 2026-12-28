@@ -12,6 +12,18 @@ public sealed class FindingsDiffTests
     private static FindingsSnapshot Snapshot(IReadOnlySet<string>? answered = null, params FindingFact[] findings) => new(findings, answered ?? Ofac);
 
     [Fact]
+    public void a_partial_source_keeps_new_and_worsening_findings_without_resolving_missing_ones()
+    {
+        var before = Snapshot(null, Fact("missing", "High"), Fact("kept", "Low"));
+        var after = Snapshot(null, Fact("kept", "High"), Fact("new", "Medium")) with { PartialSources = Ofac };
+        var diff = FindingsDiff.Compare(before, after);
+
+        Assert.Equal(0, diff.ResolvedCount);
+        Assert.Equal(1, diff.NewCount);
+        Assert.Equal(1, diff.SeverityIncreasedCount);
+    }
+
+    [Fact]
     public void no_findings_before_and_after_is_unchanged()
     {
         var result = FindingsDiff.Compare(Snapshot(), Snapshot());

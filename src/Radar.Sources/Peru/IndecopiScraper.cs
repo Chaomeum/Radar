@@ -87,21 +87,37 @@ public sealed class IndecopiScraper(string sourceCode, IHttpClientFactory httpCl
         }
     }
 
-    private SourceScrapeResult Build(JsonElement root, string document, int max, DateTimeOffset retrievedAt)
+    internal SourceScrapeResult Build(JsonElement root, string document, int max, DateTimeOffset retrievedAt)
     {
-        var header = root.TryGetProperty("lstDetalleCabecera", out var headers) && headers.ValueKind == JsonValueKind.Array && headers.GetArrayLength() > 0
-            ? headers[0]
-            : (JsonElement?)null;
-        if (header is null)
+        if (root.ValueKind != JsonValueKind.Object ||
+            !root.TryGetProperty("lstDetalleCabecera", out var headers) || headers.ValueKind != JsonValueKind.Array)
         {
+            throw InvalidResponse("lstDetalleCabecera");
+        }
+
+        if ((root.TryGetProperty("error", out var error) && error.ValueKind is not (JsonValueKind.Null or JsonValueKind.False)) ||
+            (root.TryGetProperty("success", out var success) && success.ValueKind == JsonValueKind.False))
+        {
+            throw new SourceException(SearchErrorCodes.SourceUnavailable, "INDECOPI reported an unsuccessful query.", retryable: true);
+        }
+
+        if (headers.GetArrayLength() == 0)
+        {
+            if (root.TryGetProperty("lstSanciones", out var details) && details.ValueKind != JsonValueKind.Null &&
+                (details.ValueKind != JsonValueKind.Array || details.GetArrayLength() > 0))
+            {
+                throw InvalidResponse("lstSanciones");
+            }
+
             return Empty(document, retrievedAt, $"No records in INDECOPI for document {document}.");
         }
 
-        var name = header.Value.TextOrNull("vc_RAZON_SOCIAL");
-        var sanctionsTotal = Integer(header.Value, "num_SANCIONES");
-        var complaints = Integer(header.Value, "num_DENUNCIAS");
-        var claims = Integer(header.Value, "num_RECLAMOS");
-        var fineUit = Number(header.Value, "num_MULTAS");
+        var header = headers[0];
+        var name = header.TextOrNull("vc_RAZON_SOCIAL");
+        var sanctionsTotal = Integer(header, "num_SANCIONES", required: !Fines);
+        var complaints = Integer(header, "num_DENUNCIAS", required: !Fines);
+        var claims = Integer(header, "num_RECLAMOS");
+        var fineUit = Number(header, "num_MULTAS", required: Fines);
         var sanctions = root.TryGetProperty("lstSanciones", out var list) && list.ValueKind == JsonValueKind.Array
             ? list.EnumerateArray().Select(item => new
             {
@@ -128,10 +144,10 @@ public sealed class IndecopiScraper(string sourceCode, IHttpClientFactory httpCl
         }
         else
         {
-            summary = sanctionsTotal + complaints > 0
+            summary = sanctionsTotal > 0 || complaints > 0
                 ? $"{name ?? document}: {sanctionsTotal} sanction(s) and {complaints} complaint(s) before INDECOPI ({claims} claim(s))."
                 : $"{name ?? document}: no sanctions or complaints in INDECOPI.";
-            if (sanctionsTotal + complaints > 0)
+            if (sanctionsTotal > 0 || complaints > 0)
             {
                 var severity = sanctionsTotal >= 100 ? Severities.Medium : Severities.Low;
                 findings.Add(Finding(severity, name, document, summary, sanctions.Select(s => s.date).FirstOrDefault()));
@@ -177,8 +193,25 @@ public sealed class IndecopiScraper(string sourceCode, IHttpClientFactory httpCl
         PayloadSchemaVersion = 1,
         Payload = SourceScrapeResult.ToPayload(new { found = false, document, retrievedAt }),
     };
-    private static decimal Number(JsonElement row, string name) =>
-        row.TextOrNull(name) is { } text && decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : 0m;
 
-    private static int Integer(JsonElement row, string name) => (int)Number(row, name);
+    private static SourceException InvalidResponse(string field) =>
+        new(SearchErrorCodes.ParseError, $"INDECOPI returned a missing or invalid {field} field.", retryable: true);
+
+    private static decimal Number(JsonElement row, string name, bool required = false)
+    {
+        var text = row.ScalarTextOrNull(name);
+        if (text is null && !required)
+        {
+            return 0m;
+        }
+
+        return decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)
+            ? value : throw InvalidResponse(name);
+    }
+
+    private static int Integer(JsonElement row, string name, bool required = false)
+    {
+        var value = Number(row, name, required);
+        return value <= int.MaxValue && decimal.IsInteger(value) ? (int)value : throw InvalidResponse(name);
+    }
 }

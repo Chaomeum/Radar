@@ -28,6 +28,12 @@ public sealed record AdverseMediaPayload
     /// </summary>
     public bool IsPartial { get; init; }
 
+    /// <summary>Eligible articles or facts omitted by configured caps, distinct from provider failures.</summary>
+    public int BeyondArticleLimit { get; init; }
+    public int BeyondClassificationLimit { get; init; }
+    public int BeyondFindingLimit { get; init; }
+    public bool LimitReached => BeyondArticleLimit + BeyondClassificationLimit + BeyondFindingLimit > 0;
+
     /// <summary>Articles kept after removing duplicates and the ones older than <c>lookbackDays</c>.</summary>
     public required int ArticlesFound { get; init; }
 

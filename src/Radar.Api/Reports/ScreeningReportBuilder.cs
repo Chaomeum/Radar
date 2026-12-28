@@ -28,7 +28,11 @@ public static class ScreeningReportBuilder
         var matches = sections.Sum(section => section.MatchCount);
 
         ReportComparison? comparison = null;
-        if (screening.Origin == ScreeningOrigin.Automatic && previous?.Subjects.FirstOrDefault() is { } before)
+        if (screening.Origin == ScreeningOrigin.Automatic && screening.Status == ScreeningStatus.Completed &&
+            previous?.Status == ScreeningStatus.Completed && previous.Subjects.FirstOrDefault() is { } before &&
+            sections.Count > 0 && sections.All(section => section.ReviewNote is null) &&
+            before.Sources.All(source => source.ReviewCode is null) &&
+            before.Sources.Select(source => source.Source).ToHashSet(StringComparer.Ordinal).SetEquals(sections.Select(section => section.Code)))
         {
             var earlier = before.Sources.Select(Section).ToList();
             var earlierKeys = earlier.SelectMany(section => section.Findings).Select(Key).ToHashSet(StringComparer.Ordinal);
@@ -84,5 +88,6 @@ public static class ScreeningReportBuilder
                     finding.MatchedName,
                     finding.MatchedDocument,
                     finding.EventDate,
-                    finding.Url))]);
+                    finding.Url))],
+            ReportLabels.ReviewNote(source.ReviewCode));
 }

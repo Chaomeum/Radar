@@ -1,3 +1,4 @@
+import { CoverageNote, coverage } from './coverage-note';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -91,6 +92,7 @@ const EVIDENCE_KINDS: Record<string, string> = {
     ReportDownload,
     RiskLegend,
     ApplicabilityNote,
+    CoverageNote,
   ],
   templateUrl: './screening-detail-page.html',
   styleUrl: './screening-detail-page.scss',
@@ -122,11 +124,9 @@ export class ScreeningDetailPage implements OnInit {
   protected readonly relevanceHint = RELEVANCE_HINT;
   protected readonly inProgress = computed(() => isInProgress(this.screening()?.status));
   protected readonly subject = computed(() => this.results()?.subjects[0] ?? null);
-  protected readonly searchesByOutcome = computed(() => {
-    const searches = this.screening()?.searches ?? [];
-    const outcomes = new Map((this.subject()?.sources ?? []).map((o) => [o.source, o]));
-    return searches.map((search) => ({ search, outcome: outcomes.get(search.source) ?? null }));
-  });
+  protected readonly assessment = computed(() => coverage(this.screening(), this.subject()));
+  protected readonly searchesByOutcome = computed(() => this.assessment().items);
+  protected readonly requiresReview = computed(() => this.assessment().requiresReview);
 
   protected readonly severityCounts = computed(() =>
     countBySeverity((this.subject()?.sources ?? []).flatMap((o) => this.outcomeFindings(o))),
@@ -213,8 +213,11 @@ export class ScreeningDetailPage implements OnInit {
     this.cancelling.set(true);
     this.error.set(null);
     try {
-      this.screening.set(await this.api.cancelScreening(id));
-      this.results.set(await this.api.results(id));
+      const cancelled = await this.api.cancelScreening(id);
+      if (id !== this.id()) return;
+      this.screening.set(cancelled);
+      const results = await this.api.results(id);
+      if (id === this.id()) this.results.set(results);
     } catch (e) {
       this.error.set(uiError(e));
     } finally {
@@ -342,7 +345,9 @@ export class ScreeningDetailPage implements OnInit {
       }
       this.screening.set(screening);
       if (!isInProgress(screening.status)) {
-        this.results.set(await this.api.results(id));
+        const results = await this.api.results(id);
+        if (id !== this.id()) return;
+        this.results.set(results);
       }
       this.error.set(null);
       this.failures = 0;

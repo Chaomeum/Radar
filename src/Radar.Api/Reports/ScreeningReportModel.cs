@@ -21,4 +21,8 @@ public sealed record ScreeningReportModel(
     DateTimeOffset GeneratedAt,
     IReadOnlyList<ReportSourceSection> Sources,
     IReadOnlyList<ReportFinding> RelevantFindings,
-    ReportComparison? Comparison);
+    ReportComparison? Comparison)
+{
+    public bool RequiresReview => Status != ScreeningStatus.Completed || Sources.Count == 0 ||
+        Sources.Any(source => source.ReviewNote is not null || source.Status != SearchStatus.Completed);
+}

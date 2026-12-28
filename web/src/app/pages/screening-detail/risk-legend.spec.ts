@@ -39,7 +39,7 @@ describe('RiskLegend', () => {
       [...levels.querySelectorAll('tbody tr')].map((r) =>
         r.querySelector('td')!.textContent!.trim(),
       ),
-    ).toEqual(['Riesgo alto', 'Riesgo medio', 'Riesgo bajo', 'Sin riesgo']);
+    ).toEqual(['Riesgo alto', 'Riesgo medio', 'Riesgo bajo', 'Sin severidad asignada']);
     expect(
       [...roles.querySelectorAll('tbody tr')].map((r) =>
         r.querySelector('td')!.textContent!.trim(),

@@ -15,6 +15,7 @@ public sealed record SanctionsPayload
     /// <summary>Entries of the same kind as the subject (individuals for people, entities for companies).</summary>
     public required int EntriesScreened { get; init; }
 
+    public bool? OtherTypeNameMatch { get; init; }
     public required decimal MinScore { get; init; }
     public required SanctionsQueryPayload Query { get; init; }
     public required IReadOnlyList<SanctionsMatchPayload> Matches { get; init; }

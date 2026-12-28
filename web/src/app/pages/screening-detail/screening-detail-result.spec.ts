@@ -40,7 +40,7 @@ describe('ScreeningDetailPage · resultado de la búsqueda', () => {
     url: null,
   };
 
-  const open = async () => {
+  const open = async (reviewCode: string | null = null, high = true, partial = false) => {
     const fixture = TestBed.createComponent(ScreeningDetailPage);
     fixture.componentRef.setInput('id', 'abc');
     fixture.detectChanges();
@@ -66,16 +66,18 @@ describe('ScreeningDetailPage · resultado de la búsqueda', () => {
       status: 'Completed',
       subjects: [
         {
-          riskLevel: 'High',
+          riskLevel: high ? 'High' : 'None',
           sources: [
             {
               source: 'MEDIA',
+              reviewCode,
               sourceName: 'Medios',
               category: 'AdverseMedia',
               status: 'Completed',
               result: {
                 retrievedAt: '2026-01-01T00:00:00Z',
-                findings: [finding],
+                isPartial: partial,
+                findings: high ? [finding] : [],
                 evidences: [
                   {
                     id: 'ev1',
@@ -96,6 +98,31 @@ describe('ScreeningDetailPage · resultado de la búsqueda', () => {
     fixture.detectChanges();
     return fixture;
   };
+
+  it.each([
+    ['VerifySubjectType', 'Verifica el tipo de sujeto'],
+    ['ProcessingLimit', 'límite de procesamiento'],
+    ['MissingSeverity', 'sin severidad determinada'],
+    ['PartialResult', 'respondió parcialmente'],
+    ['FutureCode', 'pendiente de revisión'],
+  ])('avisa sin declarar un resultado limpio para %s', async (code, message) => {
+    const page = (await open(code, false)).nativeElement as HTMLElement;
+    expect(page.querySelector('.risk')?.textContent).toContain('No concluyente');
+    expect(page.textContent).toContain(message);
+    expect(page.textContent).not.toContain('Sin coincidencias');
+  });
+
+  it('conserva el riesgo alto con cobertura parcial incluso con la API anterior', async () => {
+    const page = (await open(null, true, true)).nativeElement as HTMLElement;
+    expect(page.querySelector('.risk')?.textContent).toContain('Riesgo alto');
+    expect(page.textContent).toContain('respondió parcialmente');
+  });
+
+  it('reserva sin hallazgos para una búsqueda completa', async () => {
+    const page = (await open(null, false)).nativeElement as HTMLElement;
+    expect(page.querySelector('.risk')?.textContent).toContain('Sin hallazgos');
+    expect(page.textContent).not.toContain('pendiente de revisión');
+  });
 
   it('muestra la relevancia como columna en porcentaje con su explicación', async () => {
     const page = (await open()).nativeElement as HTMLElement;

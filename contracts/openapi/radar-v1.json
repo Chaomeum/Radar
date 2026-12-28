@@ -9461,6 +9461,12 @@
                 "$ref": "#/components/schemas/ResultView"
               }
             ]
+          },
+          "reviewCode": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "description": "What one source answered for the subject."

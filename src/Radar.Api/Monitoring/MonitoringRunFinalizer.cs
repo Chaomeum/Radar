@@ -207,7 +207,10 @@ public sealed partial class MonitoringRunFinalizer(
         {
             var searches = await db.SourceSearches.IgnoreQueryFilters().AsNoTracking()
                 .Where(search => batch.Contains(search.ScreeningRequestId) && search.Status == SearchStatus.Completed && search.SourceResultId != null)
-                .Select(search => new { search.ScreeningRequestId, ResultId = search.SourceResultId!.Value, SourceCode = search.Source!.Code })
+                .Join(db.SourceResults.IgnoreQueryFilters().AsNoTracking(),
+                    search => search.SourceResultId!.Value,
+                    result => result.Id,
+                    (search, result) => new { search.ScreeningRequestId, ResultId = result.Id, SourceCode = search.Source!.Code, result.IsPartial })
                 .ToListAsync(cancellationToken);
             var resultIds = searches.Select(search => search.ResultId).Distinct().ToList();
             var findings = new List<(Guid ResultId, Finding Finding)>();
@@ -237,7 +240,9 @@ public sealed partial class MonitoringRunFinalizer(
                     }
                 }
 
-                result[id] = new ScreeningSnapshot(new FindingsSnapshot(facts, own.Select(search => search.SourceCode).ToHashSet(StringComparer.Ordinal)), RiskLevels.From(severities));
+                var answered = own.Select(search => search.SourceCode).ToHashSet(StringComparer.Ordinal);
+                var partial = own.Where(search => search.IsPartial).Select(search => search.SourceCode).ToHashSet(StringComparer.Ordinal);
+                result[id] = new ScreeningSnapshot(new FindingsSnapshot(facts, answered, partial), RiskLevels.From(severities));
             }
         }
 

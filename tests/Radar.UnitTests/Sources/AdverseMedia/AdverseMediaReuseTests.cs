@@ -39,7 +39,11 @@ public sealed class AdverseMediaReuseTests
         {
             var rss = $"<rss version='2.0'><channel>{string.Concat(entries)}</channel></rss>";
             var result = await RunAsync(new CountingRiskClassifier(), null, rss);
-            return [.. Read(result).Articles.Where(a => a.Classification is not null).Select(a => a.Title).Order(StringComparer.Ordinal)];
+            var payload = Read(result);
+            Assert.True(payload.LimitReached);
+            Assert.Equal(1, payload.BeyondClassificationLimit);
+            Assert.False(result.IsPartial);
+            return [.. payload.Articles.Where(a => a.Classification is not null).Select(a => a.Title).Order(StringComparer.Ordinal)];
         }
 
         var forward = await SelectedAsync(items);

@@ -22,7 +22,10 @@ public static class FindingsDiff
         var now = Distinct(current.Findings);
 
         var added = now.Where(pair => !before.ContainsKey(pair.Key)).Select(pair => pair.Value).ToList();
-        var removed = before.Where(pair => !now.ContainsKey(pair.Key)).Select(pair => pair.Value).ToList();
+        var removed = before
+            .Where(pair => !now.ContainsKey(pair.Key) && current.PartialSources?.Contains(pair.Value.Source) != true)
+            .Select(pair => pair.Value)
+            .ToList();
         var worse = now
             .Where(pair => before.TryGetValue(pair.Key, out var old) && Severities.Rank(pair.Value.Severity) > Severities.Rank(old.Severity))
             .Select(pair => (Now: pair.Value, Before: before[pair.Key]))

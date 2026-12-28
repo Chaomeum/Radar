@@ -99,18 +99,19 @@ public static class ScreeningReportRenderer
 
         Heading(section, "Resultado");
         var result = NewTable(section, 4.6, 12.8);
-        Pair(result, "Nivel de riesgo", ReportLabels.Risk(model.RiskLevel), bold: true);
+        Pair(result, "Nivel de riesgo", model.RiskLevel == Domain.Screening.RiskLevel.None
+            ? (model.RequiresReview ? "No concluyente" : "Sin hallazgos") : ReportLabels.Risk(model.RiskLevel), bold: true);
         Pair(result, "Total de coincidencias", model.TotalMatches.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        if (model.Status == Domain.Screening.ScreeningStatus.CompletedWithErrors)
+        if (model.RequiresReview)
         {
-            Pair(result, "Observación", "Resultado parcial: alguna fuente no respondió. Consulta el detalle.");
+            Pair(result, "Observación", "Evaluación pendiente de revisión. El nivel refleja únicamente los hallazgos disponibles. Consulta el detalle por fuente.");
         }
 
         Heading(section, "Coincidencias por fuente");
         var sources = NewGrid(section, [7.0, 3.6, 3.4, 3.4], ["Fuente", "Categoría", "Estado", "Coincidencias"]);
         foreach (var source in model.Sources)
         {
-            Row(sources, source.Name, source.Category, ReportLabels.Search(source.Status), source.MatchCount.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Row(sources, source.Name, source.Category, SourceStatus(source), source.MatchCount.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         Heading(section, "Hallazgos relevantes");
@@ -168,7 +169,12 @@ public static class ScreeningReportRenderer
 
         foreach (var source in model.Sources)
         {
-            Heading(section, $"{source.Name} · {ReportLabels.Search(source.Status)} · {source.MatchCount} coincidencia(s)");
+            Heading(section, $"{source.Name} · {SourceStatus(source)} · {source.MatchCount} coincidencia(s)");
+            if (source.ReviewNote is { } note)
+            {
+                Note(section, note);
+            }
+
             if (source.Findings.Count > 0)
             {
                 var table = NewGrid(section, [2.0, 3.2, 8.2, 4.0], ["Severidad", "Tipo", "Descripción", "Coincidencia"]);
@@ -182,12 +188,16 @@ public static class ScreeningReportRenderer
             {
                 Note(section, $"La fuente no pudo responder: {source.ErrorMessage}");
             }
-            else
+            else if (source.ReviewNote is null)
             {
                 Note(section, source.Status == Domain.Screening.SearchStatus.Completed ? "Sin hallazgos." : "Sin resultados para esta fuente.");
             }
         }
     }
+
+    private static string SourceStatus(ReportSourceSection source) =>
+        source.Status == Domain.Screening.SearchStatus.Completed && source.ReviewNote is not null
+            ? "Revisar" : ReportLabels.Search(source.Status);
 
     private static string Describe(ReportFinding finding) =>
         string.IsNullOrWhiteSpace(finding.Url) ? Clean(finding.Description) : $"{Clean(finding.Description)}\n{Truncate(finding.Url, 110)}";
