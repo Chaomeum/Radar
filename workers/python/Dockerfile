@@ -3,7 +3,7 @@
 FROM scratch AS debian-security
 ADD https://deb.debian.org/debian-security/dists/trixie-security/InRelease /InRelease
 
-FROM python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+FROM python:3.15-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 # The pinned base lags Debian security fixes; upgrade so the Trivy gate (HIGH/CRITICAL, fixed) passes.
 RUN --mount=type=bind,from=debian-security,target=/tmp/debian-security \
     apt-get update \
