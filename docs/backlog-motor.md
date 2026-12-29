@@ -2,7 +2,7 @@
 
 **Objetivo.** Poder justificar qué se consultó, a quién corresponde la evidencia, cómo se clasificó y qué limitaciones tuvo cada investigación. La prioridad es la fiabilidad del motor. Los ajustes visuales se limitan a reflejar estos cambios.
 
-**Próxima sesión.** Iniciar MOT-02 en una rama derivada de esta caracterización. Priorizar la divergencia de T07 entre reporte y monitoreo, luego T06 y T12 con MOT-03. Mantener abiertos MOT-00 y MOT-01 hasta comprobar QA y los controles de integración pendientes. Ver [tercera ronda](qa/mot-01-identidad.md).
+**Próxima sesión.** Continuar MOT-02 con T05 (caché y configuración) y T16 (coherencia del historial). Retomar desde [la corrección de cobertura](qa/mot-02-cobertura.md) en `fix/source-coverage`. Mantener pendientes la versión de QA y los controles corporativos.
 
 - [Tablero](#tablero) · [Pruebas](#pruebas) · [Medición](#medición) · [Bitácora](#bitácora)
 - [Matriz de 70 requisitos y controles por fuente](motor-fuentes.md) · [Arquitectura de búsqueda](arquitectura/busqueda.md)
@@ -14,7 +14,7 @@
 - En la integración pasaron 78 pruebas aisladas. Quedan pendientes la solución completa con dependencias privadas, las pruebas de integración y la validación contra QA.
 - Radar ya registra exclusiones por país y tipo. Hay que validar su pertinencia. La fuente habilitada, la caché, el tipo de sujeto y los parámetros efectivos pueden cambiar el resultado.
 - La migración de medios cambia el valor inicial de 3.650 a 365 días si seguía en 3.650. Google usa por defecto ventanas de 92 días. Registrar valores efectivos antes de comparar ejecuciones.
-- **Defectos reproducidos en pruebas aisladas.** El cambio de período, los tres límites y el orden de las réplicas pueden provocar cierres falsos. Ver [evidencia y alcance](qa/mot-01-medios.md).
+- **Corrección parcial.** [MOT-02 y MOT-03](qa/mot-02-cobertura.md) evitan cierres automáticos por ausencia en medios. El cambio de URL representativa aún puede causar altas adicionales.
 
 ## Tablero
 
@@ -24,8 +24,8 @@ P0 protege la validez de las conclusiones. P1 cubre identidad, evidencia y valid
 |---|---|---|---|---|---|
 | MOT-00 · P0 | Base de referencia | — | Configuración | En curso | [50b8471](qa/mot-01-medios.md) |
 | MOT-01 · P0 | Pruebas reproducibles | 00 para cerrar | T01–T16 | En curso | [Identidad y reporte](qa/mot-01-identidad.md) · [Medios](qa/mot-01-medios.md) y [cobertura](qa/mot-01-cobertura.md) |
-| MOT-02 · P0 | Cobertura por fuente | 01 | T02–T05, T16 | Pendiente | — |
-| MOT-03 · P0 | Comparabilidad en monitoreo | 02 | T06–T09, T16 | Pendiente | — |
+| MOT-02 · P0 | Cobertura por fuente | 01 | T02–T05, T16 | En curso | [768e4f5](qa/mot-02-cobertura.md) |
+| MOT-03 · P0 | Comparabilidad en monitoreo | 02 | T06–T09, T16 | En curso | [768e4f5](qa/mot-02-cobertura.md) |
 | MOT-04 · P1 | Identidad y riesgo | 01 | T10, T11, T14 | Pendiente | — |
 | MOT-05 · P1 | Publicaciones y acontecimientos | 02 y retención | T01, T07, T12, T13 | Pendiente | — |
 | MOT-06 · P1 | Piloto de siete fuentes | 03, 04, 05 | T01–T16 | Pendiente | — |
@@ -117,17 +117,17 @@ Los ID T01–T16 corresponden a la hoja «Pruebas motor» del plan inicial. Las 
 | T03 · P0 | Solicitar una fuente desactivada, luego una activa que requiere RUC con documento inválido. | Diferenciar rechazo de configuración y omisión por dato inválido. Ninguno equivale a cero coincidencias. | SourceSelection y SearchPlanner | Parcial | [904d1e3](qa/mot-01-cobertura.md) |
 | T04 · P0 | Simular INDECOPI caído, HTML inesperado y una respuesta válida vacía. | Solo la última puede indicar ausencia de coincidencias. Verificar mensaje, resumen y PDF. | IndecopiScraper | Pasa conector | [904d1e3](qa/mot-01-cobertura.md) |
 | T05 · P0 | Repetir con caché vigente, resultado parcial previo, actualización forzada y cambio de ventana. | Identificar procedencia y fecha. Evitar reutilizar respuestas parciales o incompatibles como cobertura vigente. | ScreeningService | Pendiente SQL | [904d1e3](qa/mot-01-cobertura.md) |
-| T06 · P0 | Incluir un hecho de hace tres años en 3650 días y repetir con 365 días sin ese hecho. | Registrar fuera del periodo. No marcarlo resuelto. Mantener visible la evidencia histórica autorizada. | FindingsDiff | Falla | [50b8471](qa/mot-01-medios.md) |
-| T07 · P0 | Repetir con el mismo periodo. Superar por separado 60 candidatos, 30 clasificaciones y 20 hechos, desplazando un hallazgo anterior. | Indicar el límite afectado. Su ausencia no prueba resolución. Verificar también los valores justo en el límite. | AdverseMediaScraper y FindingsDiff | Falla | [50b8471](qa/mot-01-medios.md) |
+| T06 · P0 | Incluir un hecho de hace tres años en 3650 días y repetir con 365 días sin ese hecho. | Registrar fuera del periodo. No marcarlo resuelto. Mantener visible la evidencia histórica autorizada. | FindingsDiff | Pasa aislada | [768e4f5](qa/mot-02-cobertura.md) |
+| T07 · P0 | Repetir con el mismo periodo. Superar por separado 60 candidatos, 30 clasificaciones y 20 hechos, desplazando un hallazgo anterior. | Indicar el límite afectado. Su ausencia no prueba resolución. Verificar también los valores justo en el límite. | AdverseMediaScraper y FindingsDiff | Pasa aislada | [768e4f5](qa/mot-02-cobertura.md) |
 | T08 · P0 | Hacer fallar una de cuatro ventanas de Google y recuperar un hallazgo nuevo en otra. | Informar cobertura parcial, mostrar el nuevo hallazgo y evitar cierres por ausencia. | MonitoringRunFinalizer | Pasa aislada | [50b8471](qa/mot-01-medios.md) |
-| T09 · P0 | Comparar una sanción con baja oficial fechada con una noticia que simplemente ya no aparece. | Distinguir levantamiento acreditado de ausencia en consulta posterior. Mostrar motivo y fecha. | Monitoreo y reportes | Falla | [904d1e3](qa/mot-01-cobertura.md) |
+| T09 · P0 | Comparar una sanción con baja oficial fechada con una noticia que simplemente ya no aparece. | Distinguir levantamiento acreditado de ausencia en consulta posterior. Mostrar motivo y fecha. | Monitoreo y reportes | AM corregido, baja pendiente | [768e4f5](qa/mot-02-cobertura.md) |
 | T10 · P1 | Usar ficha sintética OFAC con alias y buscar después una empresa homónima de la persona. | Detectar alias en el caso compatible. Para la empresa mostrar advertencia sin cambiar el riesgo. | OfacScraper | Pasa aislada | [b6bedce](qa/mot-01-identidad.md) |
 | T11 · P1 | Probar coincidencia por nombre y tipo en Banco Mundial con RUC aportado únicamente por el usuario. | No indicar que la fuente confirmó el RUC. Documentar nivel de identidad sustentado. | WBDEBARRED | Pasa conector | [b6bedce](qa/mot-01-identidad.md) |
-| T12 · P1 | Recuperar siete apariciones de cinco publicaciones sobre un hecho. Incluir URL repetida, títulos idénticos y una rectificación. | Conservar procedencia de las siete, acceso a las cinco y una agrupación revisable. Mostrar la rectificación sin incremento por repetición. | Noticias y reporte | Falla | [b6bedce](qa/mot-01-identidad.md) |
+| T12 · P1 | Recuperar siete apariciones de cinco publicaciones sobre un hecho. Incluir URL repetida, títulos idénticos y una rectificación. | Conservar procedencia de las siete, acceso a las cinco y una agrupación revisable. Mostrar la rectificación sin incremento por repetición. | Noticias y reporte | Alta y réplicas pendientes | [768e4f5](qa/mot-02-cobertura.md) |
 | T13 · P1 | Dos artículos con mismo título y fechas cercanas sobre empresas distintas. | Evitar pérdida de una publicación o atribución cruzada. Conservar ambas referencias. | NewsDeduplicator y FactGroups | Falla | [b6bedce](qa/mot-01-identidad.md) |
 | T14 · P1 | Clasificar denunciante, víctima, investigado, condenado y absuelto con la misma palabra sensible. | Justificar rol y estado procesal. No atribuir delito por mera mención. Remitir ambigüedad a revisión. | Clasificación y RiskLevels | Falla en dos roles | [b6bedce](qa/mot-01-identidad.md) |
 | T15 · P1 | Comparar un registro ONU vigente y un homónimo incompatible. Consultar GAFI con país incluido y excluido. Probar SUNAT con RUC válido e inválido. | Verificar alias y referencia ONU, separar riesgo territorial de sanción individual y verificar condición SUNAT sin confundir documento inválido con resultado vacío. | ONU, GAFI y SUNAT | Parcial, revisar GAFI | [b6bedce](qa/mot-01-identidad.md) |
-| T16 · P0 | Contrastar respuesta API, detalle, reporte y comparación histórica de los casos 04, 06, 07 y 08. | Mismos estados, motivos y totales explicables en todas las salidas. Conservar evidencia de ejecución y versiones. | Prueba de integración | Divergencias | [b6bedce](qa/mot-01-identidad.md) |
+| T16 · P0 | Contrastar respuesta API, detalle, reporte y comparación histórica de los casos 04, 06, 07 y 08. | Mismos estados, motivos y totales explicables en todas las salidas. Conservar evidencia de ejecución y versiones. | Prueba de integración | Parcial, falta QA | [768e4f5](qa/mot-02-cobertura.md) |
 
 ## Medición
 
@@ -151,5 +151,6 @@ Actualizar el tablero y los casos afectados al cerrar cada sesión. Usar Pendien
 | 2026-12-29 · MOT-00/01 | `test/engine-characterization` · `50b8471` | [71 de referencia y 7 nuevas](qa/mot-01-medios.md). Cinco anomalías reproducidas. Sin cambios funcionales. | Desarrollo continúa T02–T05 y T09. QA debe identificar versión y configuración. |
 | 2026-12-29 · MOT-01 | `test/engine-characterization` · `904d1e3` | [101 pruebas aisladas](qa/mot-01-cobertura.md). Retiro con severidad alta y ausencia interpretada como resolución. | Desarrollo continúa identidad y rol. QA verifica T03, T05 y T16. Producto revisa ámbito de FINRA y tratamiento histórico de retiros. |
 | 2026-12-29 · MOT-01 | `test/engine-characterization` · `b6bedce` | [123 pruebas .NET y 33 del portal](qa/mot-01-identidad.md). Divergencias de comparación y errores de atribución. | Desarrollo inicia MOT-02. QA verifica T03, T05 y T16. Producto revisa retiros, roles y GAFI. |
+| 2026-12-29 · MOT-02/03 | `fix/source-coverage` · `768e4f5` | [135 pruebas .NET y 33 del portal](qa/mot-02-cobertura.md). Cero cierres por ausencia de noticias en los controles. | Desarrollo continúa T05 y T16. QA pendiente. |
 
 En cada nueva fila incluir fecha, ID, rama, commit o PR, pruebas ejecutadas y resultado, bloqueo, responsable propuesto y siguiente paso. Para trasladar cambios al repositorio corporativo registrar el parche o commit equivalente y verificar la base de destino. La actualización de `main` puede iniciar QA.
