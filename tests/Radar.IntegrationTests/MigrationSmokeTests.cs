@@ -28,6 +28,16 @@ public sealed class MigrationSmokeTests(RadarFixture fixture)
     }
 
     [Fact]
+    public async Task adverse_media_searches_the_last_year_in_date_windows_by_default()
+    {
+        var lookback = await fixture.ScalarAsync<string>("SELECT JSON_VALUE(settings, '$.lookbackDays') FROM radar.sources WHERE code = N'AM'");
+        var window = await fixture.ScalarAsync<string>("SELECT JSON_VALUE(settings, '$.googleWindowDays') FROM radar.sources WHERE code = N'AM'");
+
+        Assert.Equal("365", lookback);
+        Assert.Equal("92", window);
+    }
+
+    [Fact]
     public async Task an_application_that_is_not_registered_is_rejected_with_forbidden()
     {
         using var client = fixture.Factory.CreateClient();
