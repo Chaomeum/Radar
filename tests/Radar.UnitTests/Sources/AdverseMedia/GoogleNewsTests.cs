@@ -70,7 +70,7 @@ public sealed partial class GoogleNewsTests
     }
 
     [Fact]
-    public void the_same_news_from_two_providers_is_listed_once_with_both_providers()
+    public void only_canonical_url_matches_merge_across_providers()
     {
         var bing = new NewsArticle { Title = "Fiscalía acusa a Cosapi", Link = "https://www.diariouno.pe/nota?utm_source=x", ResolvedUrl = "https://www.diariouno.pe/nota?utm_source=x", Description = "Excerpt", Providers = [NewsProviders.Bing] };
         var google = new NewsArticle { Title = "Fiscalía  acusa a COSAPI", Link = "https://news.google.com/rss/articles/CBMi?oc=5", Providers = [NewsProviders.Google] };
@@ -78,13 +78,15 @@ public sealed partial class GoogleNewsTests
 
         var merged = NewsDeduplicator.Merge([bing, google, sameUrl]);
 
-        var article = Assert.Single(merged);
+        Assert.Equal(2, merged.Count);
+        var article = Assert.Single(merged, item => item.Link == bing.Link);
+        Assert.Equal(google.Link, merged[1].Link);
         Assert.Equal("Excerpt", article.Description);
         Assert.Equal([NewsProviders.Bing, NewsProviders.Google], article.Providers);
     }
 
     [Fact]
-    public async Task the_search_still_works_when_one_provider_fails_and_does_not_repeat_what_both_return()
+    public async Task provider_failures_are_partial_and_unresolved_links_remain_separate()
     {
         var failing = await SearchAsync(bingStatus: HttpStatusCode.InternalServerError, bingBody: string.Empty);
         Assert.Equal(2, failing.ArticlesFound);
@@ -92,9 +94,10 @@ public sealed partial class GoogleNewsTests
         Assert.Contains(failing.Editions, edition => edition.Provider == NewsProviders.Google && edition.Error is null);
 
         var both = await SearchAsync(bingStatus: HttpStatusCode.OK, bingBody: BingRss);
-        var article = Assert.Single(both.Articles, a => a.Title.StartsWith("Fiscalía", StringComparison.Ordinal));
-        Assert.Equal([NewsProviders.Bing, NewsProviders.Google], article.Providers);
-        Assert.Equal(2, both.ArticlesFound);
+        var articles = both.Articles.Where(a => a.Title.StartsWith("Fiscalía", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(2, articles.Length);
+        Assert.Equal([NewsProviders.Bing, NewsProviders.Google], articles.Select(a => Assert.Single(a.Providers)).Order());
+        Assert.Equal(3, both.ArticlesFound);
     }
 
     [Fact]

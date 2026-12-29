@@ -22,6 +22,8 @@ public sealed record NewsArticle
     /// <summary>The providers that returned the article (see <see cref="NewsProviders"/>); several once duplicates are merged.</summary>
     public IReadOnlyList<string> Providers { get; init; } = [];
 
-    /// <summary>Addresses of other copies of the same piece of news merged into this one (syndication); kept as evidence.</summary>
-    public IReadOnlyList<string> RelatedUrls { get; init; } = [];
+    public IReadOnlyList<NewsAppearance> Appearances { get; init; } = [];
 }
+
+/// <summary>One-based coordinates in the queried editions and their parsed RSS pages.</summary>
+public sealed record NewsAppearance(int Edition, int Page, int Position);

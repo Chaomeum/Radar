@@ -17,7 +17,7 @@ public static class NewsCoverageKey
         var properties = settings is { ValueKind: JsonValueKind.Object } root
             ? root.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal).Select(p => new { p.Name, p.Value })
             : null;
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(new { version = 1, properties, taxonomy }, ContractJson.Options);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new { version = 2, properties, taxonomy }, ContractJson.Options);
         return Convert.ToHexStringLower(SHA256.HashData(bytes));
     }
 }

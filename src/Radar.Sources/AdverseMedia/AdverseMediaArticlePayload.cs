@@ -19,6 +19,8 @@ public sealed record AdverseMediaArticlePayload
     /// <summary>Providers that returned the article (see <see cref="NewsProviders"/>).</summary>
     public IReadOnlyList<string> Providers { get; init; } = [];
 
+    public IReadOnlyList<NewsAppearance> Appearances { get; init; } = [];
+
     /// <summary>Address the page was downloaded from, after the redirects.</summary>
     public string? FinalUrl { get; init; }
 

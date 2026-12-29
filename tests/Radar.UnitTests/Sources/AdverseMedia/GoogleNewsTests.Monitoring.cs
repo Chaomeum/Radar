@@ -66,7 +66,7 @@ public sealed partial class GoogleNewsTests
     }
 
     [Fact]
-    public async Task t12_reversing_copies_currently_changes_the_representative_and_the_monitoring_fingerprint()
+    public async Task t12_seven_appearances_keep_five_articles_and_one_stable_finding()
     {
         var copies = new[] { 1, 2, 1, 3, 4, 5, 5 }
             .Select(id => Story(1, Now).Replace("/story/1", $"/story/{id}", StringComparison.Ordinal))
@@ -77,14 +77,38 @@ public sealed partial class GoogleNewsTests
         var urls = Assert.Single(Details(previous).Facts).Urls;
         Assert.Equal(5, urls.Count);
         Assert.Equal(urls.Order(StringComparer.Ordinal), Assert.Single(Details(current).Facts).Urls.Order(StringComparer.Ordinal));
-        Assert.Single(Details(previous).Articles);
+        foreach (var result in new[] { previous, current })
+        {
+            var html = Encoding.UTF8.GetString(Assert.Single(result.Evidences).Content);
+            var groups = html.Split("<h2>Articles grouped by adverse fact</h2>")[1].Split("</tbody>")[0];
+            var sources = html.Split("<h2>Appearances of reviewed articles</h2>")[1].Split("</tbody>")[0];
+            Assert.Equal(5, groups.Split("<tr><td>1</td>").Length - 1);
+            Assert.Equal(7, sources.Split("<tr><td>1</td>").Length - 1);
+            var articles = Details(result).Articles;
+            Assert.Equal(5, articles.Count);
+            var appearances = articles.SelectMany(article => article.Appearances).OrderBy(item => item.Position);
+            Assert.Equal(Enumerable.Range(1, 7).Select(position => new NewsAppearance(1, 1, position)), appearances);
+            Assert.Equal([1, 1, 1, 2, 2], articles.Select(article => article.Appearances.Count).Order());
+        }
         var before = Assert.Single(previous.Findings);
         var after = Assert.Single(current.Findings);
         Assert.Equal(before.Severity, after.Severity);
-        Assert.NotEqual(before.Url, after.Url);
-        var diff = Compare(previous, current);
-        Assert.Equal(1, diff.NewCount);
-        Assert.Equal(0, diff.ResolvedCount);
+        Assert.Equal(before.Url, after.Url);
+        Assert.Empty(Compare(previous, current).Changes);
+    }
+
+    [Fact]
+    public async Task t12_pagination_keeps_repeated_positions_without_spending_classification_slots()
+    {
+        var settings = WindowSettings("\"providers\":[\"bing\"],\"maxPages\":5,\"maxClassifications\":1,");
+        var result = await RunAsync(new StubHandler(_ => Response(Story(1, Now))), settings,
+            new ManualTimeProvider(Now), SyntheticCompany, TestTaxonomy);
+        var payload = Details(result);
+        Assert.Equal(2, Assert.Single(payload.Editions).Pages);
+        Assert.Equal([new NewsAppearance(1, 1, 1), new NewsAppearance(1, 2, 1)], Assert.Single(payload.Articles).Appearances);
+        Assert.Equal(1, payload.ArticlesClassified);
+        Assert.False(payload.LimitReached);
+        Assert.Single(result.Findings);
     }
 
     [Fact]
@@ -179,7 +203,7 @@ public sealed partial class GoogleNewsTests
     }
 
     [Fact]
-    public async Task t13_same_title_currently_loses_the_second_company_description_before_screening()
+    public async Task t13_same_title_keeps_both_companies_and_attributes_only_the_target_in_either_order()
     {
         static string Item(int id, string name) =>
             $"<item><title>Proceso por narcotráfico</title><description>{name} fue condenada por narcotráfico</description><link>https://example.test/{id}</link><pubDate>{Now.AddHours(-id):R}</pubDate></item>";
@@ -187,10 +211,14 @@ public sealed partial class GoogleNewsTests
         var other = Item(2, "Otraempresa");
         var first = await SearchBingAsync(target + other, 365);
         var reversed = await SearchBingAsync(other + target, 365);
-        Assert.Single(Details(first).Articles);
-        Assert.Single(Details(reversed).Articles);
-        Assert.Single(first.Findings);
-        Assert.Empty(reversed.Findings);
+        foreach (var result in new[] { first, reversed })
+        {
+            var payload = Details(result);
+            Assert.Equal(2, payload.Articles.Count);
+            Assert.Equal("https://example.test/1", Assert.Single(result.Findings).Url);
+            Assert.Equal("https://example.test/1", Assert.Single(Assert.Single(payload.Facts).Urls));
+            Assert.False(Assert.Single(payload.Articles, article => article.Url.EndsWith("/2", StringComparison.Ordinal)).IsFinding);
+        }
     }
 
     [Theory]

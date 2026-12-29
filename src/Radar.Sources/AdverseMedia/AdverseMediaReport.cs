@@ -69,7 +69,7 @@ internal static class AdverseMediaReport
         var report = new EvidenceReport("Search record – Adverse media", now)
             .Fields("Query", new Dictionary<string, string?>
             {
-                ["Provider"] = string.Join(", ", payload.Editions.Select(edition => NewsProviders.DisplayName(edition.Provider)).Distinct()) + " (RSS)",
+                ["Provider"] = string.Join(", ", payload.Editions.Select((edition, index) => NewsProviders.DisplayName(edition.Provider)).Distinct()) + " (RSS)",
                 ["Search"] = payload.Query,
                 ["Subject"] = payload.Subject.Name,
                 ["Type"] = payload.Subject.Type == SubjectType.Person ? "Person" : "Company",
@@ -91,9 +91,10 @@ internal static class AdverseMediaReport
             })
             .Table(
                 "Editions queried",
-                ["Provider", "Country", "Market", "Language", "URL", "Pages", "Articles", "Error"],
-                payload.Editions.Select(edition => (IReadOnlyList<string?>)
+                ["#", "Provider", "Country", "Market", "Language", "URL", "Pages", "Articles", "Error"],
+                payload.Editions.Select((edition, index) => (IReadOnlyList<string?>)
                 [
+                    (index + 1).ToString(CultureInfo.InvariantCulture),
                     NewsProviders.DisplayName(edition.Provider),
                     edition.Country ?? "All",
                     edition.Market,
@@ -128,8 +129,31 @@ internal static class AdverseMediaReport
             ]),
             $"{ProviderName} returned no news for the search.");
 
+        report.Table(
+            "Articles grouped by adverse fact",
+            ["Fact", "Representative title", "Article URL"],
+            payload.Facts.SelectMany((fact, index) => fact.Urls.Select(url => (IReadOnlyList<string?>)
+            [
+                (index + 1).ToString(CultureInfo.InvariantCulture),
+                fact.Title,
+                url,
+            ])),
+            "No adverse facts reported.");
+
+        report.Table(
+            "Appearances of reviewed articles",
+            ["Edition", "Page", "Position", "Article URL"],
+            payload.Articles.SelectMany(article => article.Appearances.Select(item => (IReadOnlyList<string?>)
+            [
+                item.Edition.ToString(CultureInfo.InvariantCulture),
+                item.Page.ToString(CultureInfo.InvariantCulture),
+                item.Position.ToString(CultureInfo.InvariantCulture),
+                article.ResolvedUrl ?? article.Url,
+            ])),
+            "No appearances recorded.");
+
         return report.Paragraph(
-            "Radar searches the name of the subject in Bing News and Google News, without keywords, in the editions of its country and language (in Peru, also restricted to gob.pe); results may vary between queries, and an article returned by both is listed once. "
+            "Radar searches the name of the subject in Bing News and Google News, without keywords, in the editions of its country and language (in Peru, also restricted to gob.pe); results may vary between queries, and each canonical URL is reviewed once and repeated appearances are recorded separately. "
             + "For each article it downloads the page and sends the classifier only the sentences that mention the subject (up to 5 fragments of 400 characters). "
             + "If the page cannot be downloaded (paywall, block or error), the article is classified with its title and the excerpt of the provider. "
             + "Articles whose title, excerpt and text do not mention the subject are discarded without classifying. "

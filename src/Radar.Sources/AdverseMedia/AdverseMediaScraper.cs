@@ -87,7 +87,7 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
         var requests = options.Providers.SelectMany(provider => editions.SelectMany(edition => ProviderQueries(provider, edition, queries, searchName, subject.Type)
             .SelectMany(q => provider == NewsProviders.Google && windows.Count > 0 ? windows.Select(window => NewsDateWindows.GoogleQuery(q, window)) : [q])
             .Select(q => (provider, edition, q))));
-        var fetched = await Task.WhenAll(requests.Select(request => FetchEditionAsync(client, request.provider, request.edition, options, request.q, cancellationToken)));
+        var fetched = await Task.WhenAll(requests.Select((request, index) => FetchEditionAsync(client, index + 1, request.provider, request.edition, options, request.q, cancellationToken)));
         if (fetched.All(edition => edition.ErrorCode is not null))
         {
             var errorCode = fetched.Any(edition => edition.ErrorCode == SearchErrorCodes.RateLimited) ? SearchErrorCodes.RateLimited : SearchErrorCodes.SourceUnavailable;
@@ -100,8 +100,8 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
 
         var since = now.AddDays(-options.LookbackDays);
         var eligible = NewsDateWindows.Interleave(
-                NewsDeduplicator.Merge(fetched.SelectMany(edition => edition.Articles.Select(article => article with { Providers = article.Providers.Count == 0 ? [edition.Provider] : article.Providers })))
-                    .Where(article => article.PublishedAt is not { } published || published >= since)
+                NewsDeduplicator.Merge(fetched.SelectMany(edition => edition.Articles)
+                    .Where(article => article.PublishedAt is not { } published || published >= since))
                     .Select(article => (Article: article, Score: SubjectMentionScorer.Find(subject.Name, subject.Type, Excerpt(article), options.MinMentionScore).Score))
                     .OrderByDescending(item => item.Score)
                     .ThenByDescending(item => item.Article.PublishedAt ?? DateTimeOffset.MinValue)
@@ -112,16 +112,12 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
             .Select(item => item.Article)
             .ToList();
         var candidates = eligible.Take(options.MaxArticles).ToList();
-        var editionOf = fetched
-            .SelectMany(edition => edition.Articles.Select(article => (article.Link, edition.Edition)))
-            .GroupBy(item => item.Link, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.First().Edition, StringComparer.Ordinal);
         var resolver = ReusingLinkResolver.For(query, AdverseMediaPayload.SchemaVersion, ReadResolutions, _logger);
         var resolved = await ResolveGoogleLinksAsync(client, options, candidates, resolver, cancellationToken);
         var screened = NewsDeduplicator.Merge(resolved)
             .Select(article => new ScreenedArticle(
                 article,
-                editionOf.GetValueOrDefault(article.Link) ?? editions[0],
+                fetched[article.Appearances[0].Edition - 1].Edition,
                 SubjectMentionScorer.Find(subject.Name, subject.Type, Excerpt(article), options.MinMentionScore)))
             .ToList();
 
@@ -398,12 +394,12 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
         }
     }
 
-    private async Task<FetchedEdition> FetchEditionAsync(HttpClient client, string provider, NewsEdition edition, Options options, string searchQuery, CancellationToken cancellationToken)
+    private async Task<FetchedEdition> FetchEditionAsync(HttpClient client, int editionNumber, string provider, NewsEdition edition, Options options, string searchQuery, CancellationToken cancellationToken)
     {
         var google = provider == NewsProviders.Google;
         var firstUri = google ? edition.GoogleSearchUri(options.GoogleBaseUri, searchQuery) : edition.SearchUri(options.BaseUri, searchQuery);
         var articles = new List<NewsArticle>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         var pages = 0;
         var first = 1;
         try
@@ -416,10 +412,14 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
                 pages++;
 
                 var added = 0;
-                foreach (var article in page.Where(article => seen.Add(NewsDeduplicator.UrlKey(article.ResolvedUrl ?? article.Link))))
+                for (var i = 0; i < page.Count; i++)
                 {
-                    articles.Add(article with { Providers = [provider] });
-                    added++;
+                    var article = page[i];
+                    articles.Add(article with { Providers = [provider], Appearances = [new(editionNumber, pages, i + 1)] });
+                    if (seen.Add(NewsDeduplicator.UrlKey(article.ResolvedUrl ?? article.Link)))
+                    {
+                        added++;
+                    }
                 }
 
                 if (page.Count == 0 || added == 0)
@@ -449,6 +449,7 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
         Url = article.Article.Link,
         ResolvedUrl = article.Article.ResolvedUrl,
         Providers = article.Article.Providers,
+        Appearances = article.Article.Appearances,
         FinalUrl = article.FinalUrl,
         PublishedAt = article.Article.PublishedAt,
         Language = article.Language,
@@ -470,7 +471,7 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
         {
             Title = group[0].Article.Title,
             PublishedAt = group[0].Article.PublishedAt,
-            Urls = [.. group.SelectMany(article => article.Article.RelatedUrls.Prepend(article.Url)).Distinct(StringComparer.Ordinal)],
+            Urls = [.. group.Select(article => article.Url).Distinct(StringComparer.Ordinal)],
             Categories = [.. categories.Select(category => new AdverseMediaFactCategoryPayload(category.Code, category.Severity))],
             IsConduct = AdverseFacts.IsConduct(categories),
         };
