@@ -2,7 +2,7 @@
 
 **Objetivo.** Poder justificar qué se consultó, a quién corresponde la evidencia, cómo se clasificó y qué limitaciones tuvo cada investigación. La prioridad es la fiabilidad del motor. Los ajustes visuales se limitan a reflejar estos cambios.
 
-**Próxima sesión.** Empezar por MOT-00 y preparar MOT-01 en paralelo. Usar la rama integrada `sync/engine-90b376b`. Comparar el código vigente con la referencia antes de modificarlo. Revisar primero los casos T06, T07 y T08 en `FindingsDiffTests`, `GoogleNewsTests` y `NewsDateWindowsTests`. Documentar cómo responde hoy el motor y separar esa observación del resultado deseado.
+**Próxima sesión.** Continuar MOT-01 con T02–T05 y T09. Revisar [resultados de medios](qa/mot-01-medios.md) para MOT-02, MOT-03 y MOT-05. Completar MOT-00 con la versión y configuración de QA.
 
 - [Tablero](#tablero) · [Pruebas](#pruebas) · [Medición](#medición) · [Bitácora](#bitácora)
 - [Matriz de 70 requisitos y controles por fuente](motor-fuentes.md) · [Arquitectura de búsqueda](arquitectura/busqueda.md)
@@ -10,11 +10,11 @@
 
 ## Punto de partida
 
-- El ZIP corporativo `90b376b` se importó en `3a27852` y se integró en `93b0bb1`. Se verificaron 1.222 archivos originales. La integración añade cambios propios en 51 archivos respecto del ZIP. Confirmar avances corporativos posteriores y versión de QA.
-- En la integración pasaron 78 pruebas aisladas. Quedan pendientes la solución completa con dependencias privadas, las pruebas de integración y la validación contra QA. Las pruebas de este plan todavía no tienen resultado registrado.
+- El ZIP corporativo `90b376b` se importó en `3a27852` y se integró en `93b0bb1`. Se verificaron 1.222 archivos originales. La integración añade cambios propios en 51 archivos respecto del ZIP. Versión corporativa confirmada por el responsable en `90b376b`. QA pendiente.
+- En la integración pasaron 78 pruebas aisladas. Quedan pendientes la solución completa con dependencias privadas, las pruebas de integración y la validación contra QA.
 - Radar ya registra exclusiones por país y tipo. Hay que validar su pertinencia. La fuente habilitada, la caché, el tipo de sujeto y los parámetros efectivos pueden cambiar el resultado.
 - La migración de medios cambia el valor inicial de 3.650 a 365 días si seguía en 3.650. Google usa por defecto ventanas de 92 días. Registrar valores efectivos antes de comparar ejecuciones.
-- **Hipótesis prioritaria.** Un hallazgo ausente tras acortar el período o alcanzar un límite podría aparecer como resuelto. Revisar los contadores de límites de `AdverseMediaScraper`, la marca `IsPartial`, las instantáneas de `MonitoringRunFinalizer` y la comparación en `FindingsDiff`. Falta reproducirlo.
+- **Defectos reproducidos en pruebas aisladas.** El cambio de período, los tres límites y el orden de las réplicas pueden provocar cierres falsos. Ver [evidencia y alcance](qa/mot-01-medios.md).
 
 ## Tablero
 
@@ -22,8 +22,8 @@ P0 protege la validez de las conclusiones. P1 cubre identidad, evidencia y valid
 
 | ID | Entrega | Depende de | Controles | Estado | PR o evidencia |
 |---|---|---|---|---|---|
-| MOT-00 · P0 | Base de referencia | — | Configuración | Pendiente | — |
-| MOT-01 · P0 | Pruebas reproducibles | 00 para cerrar | T01–T16 | Pendiente | — |
+| MOT-00 · P0 | Base de referencia | — | Configuración | En curso | [50b8471](qa/mot-01-medios.md) |
+| MOT-01 · P0 | Pruebas reproducibles | 00 para cerrar | T01–T16 | En curso | [50b8471](qa/mot-01-medios.md) |
 | MOT-02 · P0 | Cobertura por fuente | 01 | T02–T05, T16 | Pendiente | — |
 | MOT-03 · P0 | Comparabilidad en monitoreo | 02 | T06–T09, T16 | Pendiente | — |
 | MOT-04 · P1 | Identidad y riesgo | 01 | T10, T11, T14 | Pendiente | — |
@@ -112,18 +112,18 @@ Los ID T01–T16 corresponden a la hoja «Pruebas motor» del plan inicial. Las 
 
 | Caso | Preparación y acción | Resultado esperado | Componente | Estado | Evidencia |
 |---|---|---|---|---|---|
-| T01 · P0 | Ejecutar una búsqueda dos veces con respuestas congeladas y reloj fijo. Invertir el orden de artículos empatados. | Mismos candidatos seleccionados, hallazgos y riesgo. Registrar cualquier dependencia de orden. | AdverseMediaScraper | Pendiente | — |
+| T01 · P0 | Ejecutar una búsqueda dos veces con respuestas congeladas y reloj fijo. Invertir el orden de artículos empatados. | Mismos candidatos seleccionados, hallazgos y riesgo. Registrar cualquier dependencia de orden. | AdverseMediaScraper | Parcial, ver T12 | [50b8471](qa/mot-01-medios.md) |
 | T02 · P0 | Buscar empresa PE en una fuente internacional y una de EE. UU. con criterios territoriales distintos. | Contrastar plan y exclusiones con la política aprobada por fuente. No asumir que todas las listas extranjeras aplican. | SearchPlanner | Pendiente | — |
 | T03 · P0 | Solicitar una fuente desactivada, luego una activa que requiere RUC con documento inválido. | Diferenciar rechazo de configuración y omisión por dato inválido. Ninguno equivale a cero coincidencias. | SourceSelection y SearchPlanner | Pendiente | — |
 | T04 · P0 | Simular INDECOPI caído, HTML inesperado y una respuesta válida vacía. | Solo la última puede indicar ausencia de coincidencias. Verificar mensaje, resumen y PDF. | IndecopiScraper | Pendiente | — |
 | T05 · P0 | Repetir con caché vigente, resultado parcial previo, actualización forzada y cambio de ventana. | Identificar procedencia y fecha. Evitar reutilizar respuestas parciales o incompatibles como cobertura vigente. | ScreeningService | Pendiente | — |
-| T06 · P0 | Incluir un hecho de hace tres años en 3650 días y repetir con 365 días sin ese hecho. | Registrar fuera del periodo. No marcarlo resuelto. Mantener visible la evidencia histórica autorizada. | FindingsDiff | Pendiente | — |
-| T07 · P0 | Repetir con el mismo periodo. Superar por separado 60 candidatos, 30 clasificaciones y 20 hechos, desplazando un hallazgo anterior. | Indicar el límite afectado. Su ausencia no prueba resolución. Verificar también los valores justo en el límite. | AdverseMediaScraper y FindingsDiff | Pendiente | — |
-| T08 · P0 | Hacer fallar una de cuatro ventanas de Google y recuperar un hallazgo nuevo en otra. | Informar cobertura parcial, mostrar el nuevo hallazgo y evitar cierres por ausencia. | MonitoringRunFinalizer | Pendiente | — |
+| T06 · P0 | Incluir un hecho de hace tres años en 3650 días y repetir con 365 días sin ese hecho. | Registrar fuera del periodo. No marcarlo resuelto. Mantener visible la evidencia histórica autorizada. | FindingsDiff | Falla | [50b8471](qa/mot-01-medios.md) |
+| T07 · P0 | Repetir con el mismo periodo. Superar por separado 60 candidatos, 30 clasificaciones y 20 hechos, desplazando un hallazgo anterior. | Indicar el límite afectado. Su ausencia no prueba resolución. Verificar también los valores justo en el límite. | AdverseMediaScraper y FindingsDiff | Falla | [50b8471](qa/mot-01-medios.md) |
+| T08 · P0 | Hacer fallar una de cuatro ventanas de Google y recuperar un hallazgo nuevo en otra. | Informar cobertura parcial, mostrar el nuevo hallazgo y evitar cierres por ausencia. | MonitoringRunFinalizer | Pasa aislada | [50b8471](qa/mot-01-medios.md) |
 | T09 · P0 | Comparar una sanción con baja oficial fechada con una noticia que simplemente ya no aparece. | Distinguir levantamiento acreditado de ausencia en consulta posterior. Mostrar motivo y fecha. | Monitoreo y reportes | Pendiente | — |
 | T10 · P1 | Usar ficha sintética OFAC con alias y buscar después una empresa homónima de la persona. | Detectar alias en el caso compatible. Para la empresa mostrar advertencia sin cambiar el riesgo. | OfacScraper | Pendiente | — |
 | T11 · P1 | Probar coincidencia por nombre y tipo en Banco Mundial con RUC aportado únicamente por el usuario. | No indicar que la fuente confirmó el RUC. Documentar nivel de identidad sustentado. | WBDEBARRED | Pendiente | — |
-| T12 · P1 | Recuperar siete apariciones de cinco publicaciones sobre un hecho. Incluir URL repetida, títulos idénticos y una rectificación. | Conservar procedencia de las siete, acceso a las cinco y una agrupación revisable. Mostrar la rectificación sin incremento por repetición. | Noticias y reporte | Pendiente | — |
+| T12 · P1 | Recuperar siete apariciones de cinco publicaciones sobre un hecho. Incluir URL repetida, títulos idénticos y una rectificación. | Conservar procedencia de las siete, acceso a las cinco y una agrupación revisable. Mostrar la rectificación sin incremento por repetición. | Noticias y reporte | Falla parcial | [50b8471](qa/mot-01-medios.md) |
 | T13 · P1 | Dos artículos con mismo título y fechas cercanas sobre empresas distintas. | Evitar pérdida de una publicación o atribución cruzada. Conservar ambas referencias. | NewsDeduplicator y FactGroups | Pendiente | — |
 | T14 · P1 | Clasificar denunciante, víctima, investigado, condenado y absuelto con la misma palabra sensible. | Justificar rol y estado procesal. No atribuir delito por mera mención. Remitir ambigüedad a revisión. | Clasificación y RiskLevels | Pendiente | — |
 | T15 · P1 | Comparar un registro ONU vigente y un homónimo incompatible. Consultar GAFI con país incluido y excluido. Probar SUNAT con RUC válido e inválido. | Verificar alias y referencia ONU, separar riesgo territorial de sanción individual y verificar condición SUNAT sin confundir documento inválido con resultado vacío. | ONU, GAFI y SUNAT | Pendiente | — |
@@ -148,5 +148,6 @@ Actualizar el tablero y los casos afectados al cerrar cada sesión. Usar Pendien
 | Sesión | Referencia | Hecho y evidencia | Pendiente y siguiente acción |
 |---|---|---|---|
 | Inicio | `93b0bb1` | Importación verificada y 78 pruebas aisladas previas. Se documentó el plan. | MOT-00 y MOT-01. Obtener versión corporativa y reproducir T06–T08 con respuestas sintéticas. |
+| 2026-12-29 · MOT-00/01 | `test/engine-characterization` · `50b8471` | [71 de referencia y 7 nuevas](qa/mot-01-medios.md). Cinco anomalías reproducidas. Sin cambios funcionales. | Desarrollo continúa T02–T05 y T09. QA debe identificar versión y configuración. |
 
 En cada nueva fila incluir fecha, ID, rama, commit o PR, pruebas ejecutadas y resultado, bloqueo, responsable propuesto y siguiente paso. Para trasladar cambios al repositorio corporativo registrar el parche o commit equivalente y verificar la base de destino. La actualización de `main` puede iniciar QA.
