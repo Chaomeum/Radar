@@ -8,6 +8,9 @@ public sealed record AdverseMediaPayload
 {
     public const int SchemaVersion = 1;
 
+    /// <summary>Absent on historical payloads that cannot prove compatible search coverage.</summary>
+    public string? CoverageKey { get; init; }
+
     /// <summary>News providers used, joined by "+", e.g. <c>BingNewsRss+GoogleNewsRss</c>.</summary>
     public required string Provider { get; init; }
 

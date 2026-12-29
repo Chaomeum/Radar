@@ -169,6 +169,7 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
         var categoryNames = query.RiskTaxonomy.ToDictionary(category => category.Code, category => category.Name, StringComparer.OrdinalIgnoreCase);
         var payload = new AdverseMediaPayload
         {
+            CoverageKey = NewsCoverageKey.Compute(query.Source.Settings, query.RiskTaxonomy),
             Provider = string.Join('+', options.Providers.Select(provider => provider == NewsProviders.Google ? "GoogleNewsRss" : "BingNewsRss")),
             Query = string.Join(" | ", queries),
             Subject = new AdverseMediaSubjectPayload(subject.Name, searchName, subject.Type, subject.Country),

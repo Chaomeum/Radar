@@ -70,26 +70,31 @@ public sealed class PreviousResultAttachmentTests(RadarFixture fixture)
         Assert.Equal(ReuseMode.Shadow, (await PreviousAsync(second, Am))?.Mode);
     }
 
-    // Characterize a still-valid AM result from before the one-year migration.
-    // Only the test tenant's synthetic result changes. The shared catalog stays untouched.
-    [Fact]
-    public async Task t05_a_cached_ten_year_result_is_currently_reused_under_the_one_year_catalog_until_refresh()
+    [Theory]
+    [InlineData(365, true)]
+    [InlineData(3650, false)]
+    [InlineData(null, false)]
+    public async Task t05_only_a_compatible_news_result_is_reused_and_refresh_always_bypasses_it(int? days, bool reuse)
     {
-        var caller = await SeedAsync("prev-window");
+        var caller = await SeedAsync($"prev-window-{days ?? 0}");
         var first = await ScreenAsync(fixture.Factory, caller);
-        var original = await CompleteAsync(first, "historical");
-        Assert.Equal(365, await fixture.ScalarAsync<int>(
-            "SELECT CAST(JSON_VALUE(settings, '$.lookbackDays') AS int) FROM radar.sources WHERE code = N'AM'"));
-        await ExecuteAsync(
-            """UPDATE radar.source_results SET payload = N'{"settings":{"lookbackDays":3650}}' WHERE id = @id""",
-            original);
+        var request = await RequestAsync(first, Am);
+        var settings = request.Source.Settings!.Value;
+        Assert.Equal(365, settings.GetProperty("lookbackDays").GetInt32());
+        var historical = settings.Deserialize<Dictionary<string, JsonElement>>()!;
+        historical["lookbackDays"] = JsonSerializer.SerializeToElement(days ?? 3650);
+        var coverageKey = days.HasValue
+            ? NewsCoverageKey.Compute(JsonSerializer.SerializeToElement(historical), request.RiskTaxonomy!)
+            : null;
+        var payload = JsonSerializer.SerializeToElement(new { coverageKey, isPartial = false, settings = historical }, ContractJson.Options);
+        var original = await CompleteAsync(first, "historical", payload: payload);
 
         var second = await ScreenAsync(fixture.Factory, caller);
-        var cached = await AmSearchAsync(second);
-        Assert.Equal(original, cached.ResultId);
-        Assert.True(await fixture.ScalarAsync<bool>(
-            "SELECT from_cache FROM radar.source_searches WHERE id = @id", ("@id", cached.SearchId)));
-        Assert.False(await HasSearchAsync(second, Am));
+        var candidate = await AmSearchAsync(second);
+        Assert.Equal(reuse, original == candidate.ResultId);
+        Assert.Equal(reuse, await fixture.ScalarAsync<bool>(
+            "SELECT from_cache FROM radar.source_searches WHERE id = @id", ("@id", candidate.SearchId)));
+        Assert.Equal(!reuse, await HasSearchAsync(second, Am));
 
         var forced = await ScreenAsync(fixture.Factory, caller, refresh: true);
         Assert.NotEqual(original, (await AmSearchAsync(forced)).ResultId);
@@ -282,7 +287,7 @@ public sealed class PreviousResultAttachmentTests(RadarFixture fixture)
     }
 
     /// <summary>Completes the AM search of the screening with a payload marked by <paramref name="marker"/>; returns its result id.</summary>
-    private async Task<Guid> CompleteAsync(Guid screeningId, string marker, bool isPartial = false)
+    private async Task<Guid> CompleteAsync(Guid screeningId, string marker, bool isPartial = false, JsonElement? payload = null)
     {
         var (searchId, resultId) = await AmSearchAsync(screeningId);
         await using var scope = fixture.Factory.Services.CreateAsyncScope();
@@ -296,7 +301,7 @@ public sealed class PreviousResultAttachmentTests(RadarFixture fixture)
                 HasMatches = false,
                 MatchCount = 0,
                 PayloadSchemaVersion = 1,
-                Payload = JsonSerializer.SerializeToElement(new { marker }),
+                Payload = payload ?? JsonSerializer.SerializeToElement(new { marker }),
                 IsPartial = isPartial,
                 DurationMs = 10,
                 Attempts = 1,
@@ -367,7 +372,10 @@ public sealed class PreviousResultAttachmentTests(RadarFixture fixture)
             ("@code", sourceCode)) == 1;
 
     /// <summary>The <c>previous</c> of the request the screening left in the outbox for the source.</summary>
-    private async Task<PreviousResultDescriptor?> PreviousAsync(Guid screeningId, string sourceCode)
+    private async Task<PreviousResultDescriptor?> PreviousAsync(Guid screeningId, string sourceCode) =>
+        (await RequestAsync(screeningId, sourceCode)).Previous;
+
+    private async Task<SearchRequestedMessage> RequestAsync(Guid screeningId, string sourceCode)
     {
         var payload = await fixture.ScalarAsync<string>(
             """
@@ -378,6 +386,6 @@ public sealed class PreviousResultAttachmentTests(RadarFixture fixture)
             """,
             ("@id", screeningId),
             ("@code", sourceCode));
-        return ContractJson.Deserialize<SearchRequestedMessage>(payload).Previous;
+        return ContractJson.Deserialize<SearchRequestedMessage>(payload);
     }
 }

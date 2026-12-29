@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Radar.Api.Domain.Screening;
 using Radar.Api.Infrastructure.Persistence;
 using Radar.Contracts;
@@ -19,12 +20,16 @@ public static class SearchPlanner
     /// <param name="taxId">Normalized tax id of the subject, if it came.</param>
     /// <param name="candidates">The sources chosen by the tenant, active and requested.</param>
     /// <param name="cachedResults">The valid cached result of the subject, by source id.</param>
+    /// <param name="cachedNewsPayload">Payload of the AM candidate after checking its schema version.</param>
+    /// <param name="taxonomy">Current catalog rules, needed to validate a cached AM search.</param>
     public static IReadOnlyList<PlannedSearch> Plan(
         SubjectType type,
         string? country,
         string? taxId,
         IReadOnlyList<Source> candidates,
-        IReadOnlyDictionary<Guid, Guid> cachedResults)
+        IReadOnlyDictionary<Guid, Guid> cachedResults,
+        string? cachedNewsPayload = null,
+        IReadOnlyList<RiskCategoryDescriptor>? taxonomy = null)
     {
         ArgumentNullException.ThrowIfNull(candidates);
         ArgumentNullException.ThrowIfNull(cachedResults);
@@ -67,7 +72,15 @@ public static class SearchPlanner
                 }
             }
 
-            plan.Add(cachedResults.TryGetValue(source.Id, out var resultId)
+            var reuse = cachedResults.TryGetValue(source.Id, out var resultId);
+            if (reuse && source.Code == NewsCoverage.SourceCode)
+            {
+                using var catalog = JsonDocument.Parse(source.Settings);
+                reuse = settings.GetBool("usesRiskTaxonomy", false) && taxonomy is { Count: > 0 } &&
+                    NewsCoverage.CanReuse(cachedNewsPayload, NewsCoverageKey.Compute(catalog.RootElement, taxonomy));
+            }
+
+            plan.Add(reuse
                 ? new PlannedSearch(source, SearchStatus.Completed, null, null, resultId)
                 : new PlannedSearch(source, SearchStatus.Pending, null, null, null));
         }

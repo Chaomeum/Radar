@@ -83,10 +83,27 @@ public sealed partial class ScreeningService(RadarDbContext db, RequestContext c
             ? new Dictionary<Guid, Guid>()
             : await FindCachedResultsAsync(subject.Id, candidates, now, cancellationToken);
 
-        var plan = SearchPlanner.Plan(input.Type, input.Country, input.TaxId, candidates, cached);
-        var taxonomy = plan.Any(planned => planned.Status == SearchStatus.Pending && UsesRiskTaxonomy(planned.Source))
-            ? await LoadTaxonomyAsync(cancellationToken)
-            : null;
+        IReadOnlyList<RiskCategoryDescriptor>? taxonomy = null;
+        string? cachedNewsPayload = null;
+        var news = candidates.FirstOrDefault(source => source.Code == NewsCoverage.SourceCode);
+        if (news is not null && cached.TryGetValue(news.Id, out var newsId))
+        {
+            // Validate the newest candidate only. Never fall back to an older search
+            // with a different scope or read full payloads for unrelated sources.
+            taxonomy = await LoadTaxonomyAsync(cancellationToken);
+            cachedNewsPayload = await db.SourceResults.AsNoTracking()
+                .Where(result => result.Id == newsId && result.SubjectId == subject.Id && result.SourceId == news.Id &&
+                    result.PayloadSchemaVersion == news.PayloadSchemaVersion)
+                .Select(result => result.Payload)
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+
+        var plan = SearchPlanner.Plan(input.Type, input.Country, input.TaxId, candidates, cached, cachedNewsPayload, taxonomy);
+        if (plan.Any(planned => planned.Status == SearchStatus.Pending && UsesRiskTaxonomy(planned.Source)))
+        {
+            taxonomy ??= await LoadTaxonomyAsync(cancellationToken);
+        }
+
         var previous = isNewSubject || previousResults is null
             ? new Dictionary<Guid, PreviousResultDescriptor>()
             : await previousResults.FindAsync(

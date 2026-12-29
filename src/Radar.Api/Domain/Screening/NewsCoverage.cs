@@ -7,6 +7,29 @@ public static class NewsCoverage
 {
     public const string SourceCode = "AM";
 
+    /// <summary>Unknown, malformed or truncated historical results require another search.</summary>
+    public static bool CanReuse(string? payload, string expectedKey)
+    {
+        if (string.IsNullOrWhiteSpace(payload) || string.IsNullOrWhiteSpace(expectedKey))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(payload);
+            var root = document.RootElement;
+            return root.ValueKind == JsonValueKind.Object &&
+                root.TryGetProperty("coverageKey", out var key) && key.ValueKind == JsonValueKind.String &&
+                key.ValueEquals(expectedKey) && !IsLimited(root) &&
+                root.TryGetProperty("isPartial", out var partial) && partial.ValueKind == JsonValueKind.False;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Stored results may have only the aggregate flag or only individual counters.</summary>
     public static bool IsLimited(JsonElement payload) =>
         payload.ValueKind == JsonValueKind.Object &&

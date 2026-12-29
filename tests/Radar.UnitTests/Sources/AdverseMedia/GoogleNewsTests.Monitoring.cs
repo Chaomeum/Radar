@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Radar.Api.Monitoring;
+using Radar.Api.Screening;
 using Radar.Contracts;
 using Radar.Sources;
 using Radar.Sources.AdverseMedia;
@@ -16,6 +17,38 @@ public sealed partial class GoogleNewsTests
     [
         ClassificationRequests.Category(10, "TerrorismOrganizedCrime", "Crime", Severities.High, ("es", "narcotráfico")),
     ];
+
+    [Fact]
+    public async Task t05_news_result_identifies_the_configuration_without_copying_it_into_the_cache_key()
+    {
+        var first = await SearchBingAsync(Story(1, Now), 365);
+        var repeat = await SearchBingAsync(Story(2, Now), 365);
+        var longer = await SearchBingAsync(Story(1, Now), 3650);
+        var limited = await SearchBingAsync(Story(1, Now), 365, articles: 10);
+        var key = first.Payload.GetProperty("coverageKey").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(key));
+        Assert.Equal(key, repeat.Payload.GetProperty("coverageKey").GetString());
+        Assert.NotEqual(key, longer.Payload.GetProperty("coverageKey").GetString());
+        Assert.NotEqual(key, limited.Payload.GetProperty("coverageKey").GetString());
+    }
+
+    [Fact]
+    public async Task t05_worker_payload_is_reusable_by_the_planner_only_while_the_catalog_matches()
+    {
+        var source = CatalogSources.Am();
+        source.Settings = WindowSettings("\"usesRiskTaxonomy\":true,\"providers\":[\"bing\"],\"lookbackDays\":365,");
+        var wireSettings = ContractJson.Serialize(JsonSerializer.Deserialize<JsonElement>(source.Settings));
+        var result = await RunAsync(new StubHandler(_ => Response(Story(1, Now))), wireSettings,
+            new ManualTimeProvider(Now), SyntheticCompany, TestTaxonomy);
+        var cache = new Dictionary<Guid, Guid> { [source.Id] = Guid.NewGuid() };
+        var stored = ContractJson.Serialize(result.Payload);
+        PlannedSearch Plan() => Assert.Single(SearchPlanner.Plan(SubjectType.Company, "PE", null, [source], cache, stored, TestTaxonomy));
+
+        Assert.Single(result.Findings);
+        Assert.Equal(cache[source.Id], Plan().CachedResultId);
+        source.Settings = source.Settings.Replace("365", "3650", StringComparison.Ordinal);
+        Assert.Null(Plan().CachedResultId);
+    }
 
     [Fact]
     public async Task t01_distinct_tied_stories_are_stable_when_the_feed_is_reversed()

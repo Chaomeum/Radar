@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Radar.Api.Domain.Screening;
 using Radar.Api.Infrastructure.Persistence;
 using Radar.Api.Screening;
@@ -166,22 +167,61 @@ public sealed class SearchPlannerTests
         Assert.Equal(SearchStatus.Pending, Assert.Single(plan, s => s.Source.Code == "OFAC").Status);
     }
 
-    [Fact]
-    public void t05_planner_reuses_the_supplied_result_id_across_different_news_windows()
+    [Theory]
+    [InlineData("lookbackDays", "3650")]
+    [InlineData("googleWindowDays", "0")]
+    [InlineData("maxArticles", "10")]
+    [InlineData("maxClassifications", "0")]
+    [InlineData("maxFindings", "2")]
+    [InlineData("maxPages", "1")]
+    [InlineData("minRelevance", "0.9")]
+    [InlineData("fullText", "false")]
+    [InlineData("providers", "[\"bing\"]")]
+    [InlineData("editions", "[{\"country\":\"PE\"}]")]
+    public void t05_changed_news_settings_force_only_news_to_run_again(string field, string value)
     {
         var source = CatalogSources.Am();
-        source.CacheTtlHours = 72;
-        var cache = new Dictionary<Guid, Guid> { [source.Id] = Guid.NewGuid() };
-        source.Settings = """{"lookbackDays":3650}""";
-        var first = Assert.Single(SearchPlanner.Plan(SubjectType.Company, "PE", null, [source], cache));
-        source.Settings = """{"lookbackDays":365}""";
-        var next = Assert.Single(SearchPlanner.Plan(SubjectType.Company, "PE", null, [source], cache));
+        source.Settings = """{"usesRiskTaxonomy":true,"lookbackDays":365}""";
+        var taxonomy = SeedTaxonomy.Categories;
+        var payload = CachedNews(source.Settings, taxonomy);
+        var changed = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(source.Settings)!;
+        changed[field] = JsonSerializer.Deserialize<JsonElement>(value);
+        source.Settings = JsonSerializer.Serialize(changed);
+        var cache = new Dictionary<Guid, Guid> { [source.Id] = Guid.NewGuid(), [CatalogSources.OfacId] = Guid.NewGuid() };
 
-        Assert.Equal(cache[source.Id], first.CachedResultId);
-        Assert.Equal(first.CachedResultId, next.CachedResultId);
-        Assert.Equal(SearchStatus.Completed, next.Status);
-        var fresh = Assert.Single(SearchPlanner.Plan(SubjectType.Company, "PE", null, [source], NoCache));
-        Assert.Equal(SearchStatus.Pending, fresh.Status);
+        var plan = SearchPlanner.Plan(SubjectType.Company, "PE", null, [source, CatalogSources.Ofac()], cache, payload, taxonomy);
+        Assert.Equal(SearchStatus.Pending, plan[0].Status);
+        Assert.Null(plan[0].CachedResultId);
+        Assert.Equal(cache[CatalogSources.OfacId], plan[1].CachedResultId);
+    }
+
+    [Fact]
+    public void t05_compatible_news_survives_the_json_round_trip_but_changed_rules_force_a_new_search()
+    {
+        var source = CatalogSources.Am();
+        source.Settings = """{"usesRiskTaxonomy":true, "editions": [ { "country": "PE" } ], "lookbackDays":365}""";
+        var taxonomy = SeedTaxonomy.Categories;
+        var payload = CachedNews("""{"lookbackDays":365,"editions":[{"country":"PE"}],"usesRiskTaxonomy":true}""", taxonomy);
+        var cache = new Dictionary<Guid, Guid> { [source.Id] = Guid.NewGuid() };
+        PlannedSearch Plan(string? candidate, IReadOnlyList<RiskCategoryDescriptor>? rules) =>
+            Assert.Single(SearchPlanner.Plan(SubjectType.Company, "PE", null, [source], cache, candidate, rules));
+
+        Assert.Equal(cache[source.Id], Plan(payload, taxonomy).CachedResultId);
+        var changed = taxonomy.ToArray();
+        changed[0] = changed[0] with { Definition = "Changed rule" };
+        Assert.Equal(SearchStatus.Pending, Plan(payload, changed).Status);
+        Assert.Equal(SearchStatus.Pending, Plan(payload, null).Status);
+        Assert.Equal(SearchStatus.Pending, Plan(null, taxonomy).Status);
+        Assert.Equal(SearchStatus.Pending, Plan("{}", taxonomy).Status);
+        Assert.Equal(SearchStatus.Pending, Plan("invalid", taxonomy).Status);
+        Assert.Equal(SearchStatus.Pending, Plan(CachedNews(source.Settings, taxonomy, partial: true), taxonomy).Status);
+        Assert.Equal(SearchStatus.Pending, Plan(CachedNews(source.Settings, taxonomy, limited: true), taxonomy).Status);
+    }
+
+    private static string CachedNews(string settings, IReadOnlyList<RiskCategoryDescriptor> taxonomy, bool partial = false, bool limited = false)
+    {
+        var coverageKey = NewsCoverageKey.Compute(JsonSerializer.Deserialize<JsonElement>(settings), taxonomy);
+        return ContractJson.Serialize(new { coverageKey, isPartial = partial, limitReached = limited });
     }
 
     private static List<Source> Sorted(IEnumerable<Source> sources) => [.. sources.OrderBy(source => source.Code, StringComparer.Ordinal)];
