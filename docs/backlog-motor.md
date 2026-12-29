@@ -1,0 +1,152 @@
+# Radar · Backlog de consolidación del motor
+
+**Objetivo.** Poder justificar qué se consultó, a quién corresponde la evidencia, cómo se clasificó y qué limitaciones tuvo cada investigación. La prioridad es la fiabilidad del motor. Los ajustes visuales se limitan a reflejar estos cambios.
+
+**Próxima sesión.** Empezar por MOT-00 y preparar MOT-01 en paralelo. Usar la rama integrada `sync/engine-90b376b`. Comparar el código vigente con la referencia antes de modificarlo. Revisar primero los casos T06, T07 y T08 en `FindingsDiffTests`, `GoogleNewsTests` y `NewsDateWindowsTests`. Documentar cómo responde hoy el motor y separar esa observación del resultado deseado.
+
+- [Tablero](#tablero) · [Pruebas](#pruebas) · [Medición](#medición) · [Bitácora](#bitácora)
+- [Matriz de 70 requisitos y controles por fuente](motor-fuentes.md) · [Arquitectura de búsqueda](arquitectura/busqueda.md)
+- [Backlog de auditoría](audit/backlog.md) · [Plan de arquitectura](arquitectura/auditoria/08-plan-migracion.md). Los identificadores MOT organizan trabajo de producto y no cierran los WP de auditoría.
+
+## Punto de partida
+
+- El ZIP corporativo `90b376b` se importó en `3a27852` y se integró en `93b0bb1`. Se verificaron 1.222 archivos originales. La integración añade cambios propios en 51 archivos respecto del ZIP. Confirmar avances corporativos posteriores y versión de QA.
+- En la integración pasaron 78 pruebas aisladas. Quedan pendientes la solución completa con dependencias privadas, las pruebas de integración y la validación contra QA. Las pruebas de este plan todavía no tienen resultado registrado.
+- Radar ya registra exclusiones por país y tipo. Hay que validar su pertinencia. La fuente habilitada, la caché, el tipo de sujeto y los parámetros efectivos pueden cambiar el resultado.
+- La migración de medios cambia el valor inicial de 3.650 a 365 días si seguía en 3.650. Google usa por defecto ventanas de 92 días. Registrar valores efectivos antes de comparar ejecuciones.
+- **Hipótesis prioritaria.** Un hallazgo ausente tras acortar el período o alcanzar un límite podría aparecer como resuelto. Revisar los contadores de límites de `AdverseMediaScraper`, la marca `IsPartial`, las instantáneas de `MonitoringRunFinalizer` y la comparación en `FindingsDiff`. Falta reproducirlo.
+
+## Tablero
+
+P0 protege la validez de las conclusiones. P1 cubre identidad, evidencia y validación de fuentes. P2 compara alternativas de clasificación. Los responsables y los plazos son propuestas.
+
+| ID | Entrega | Depende de | Controles | Estado | PR o evidencia |
+|---|---|---|---|---|---|
+| MOT-00 · P0 | Base de referencia | — | Configuración | Pendiente | — |
+| MOT-01 · P0 | Pruebas reproducibles | 00 para cerrar | T01–T16 | Pendiente | — |
+| MOT-02 · P0 | Cobertura por fuente | 01 | T02–T05, T16 | Pendiente | — |
+| MOT-03 · P0 | Comparabilidad en monitoreo | 02 | T06–T09, T16 | Pendiente | — |
+| MOT-04 · P1 | Identidad y riesgo | 01 | T10, T11, T14 | Pendiente | — |
+| MOT-05 · P1 | Publicaciones y acontecimientos | 02 y retención | T01, T07, T12, T13 | Pendiente | — |
+| MOT-06 · P1 | Piloto de siete fuentes | 03, 04, 05 | T01–T16 | Pendiente | — |
+| MOT-07 · P1 | Extensión a 70 requisitos | 06 para extender | Matriz 01–70 | Pendiente | — |
+| MOT-08 · P2 | Evaluar Foundry | 01, 05 y autorización | T14 y muestra revisada | Pendiente | — |
+
+### Secuencia tentativa
+
+| Semana | Entrega prevista | Rama sugerida |
+|---|---|---|
+| 1 | Referencia, pruebas y defectos reproducibles | `test/engine-characterization` |
+| 2 | Cobertura y caché | `fix/source-coverage` |
+| 3 | Monitoreo e identidad, en cambios independientes | `fix/monitoring-comparability`, `fix/identity-resolution` |
+| 4 | Publicaciones, procedencia y evidencia | `feat/am-evidence-preservation` |
+| 5 | Piloto de siete fuentes | `test/source-certification` |
+| 6 | Regresión y comparación de clasificadores si está autorizada | `test/classifier-evaluation` |
+
+La certificación completa de los 70 requisitos se estima después del piloto. La [malla societaria](adr/0016-malla-societaria.md) sigue como propuesta independiente.
+
+### MOT-00 · Base de referencia
+
+**Desarrollo corporativo.** Comparar el HEAD corporativo con 90b376b y registrar el SHA de QA, migraciones y configuración efectiva por cliente. Separar la integración existente de las mejoras futuras.
+
+**Aceptación.** Diferencias revisadas o incorporadas en una rama. Registrar commit, fecha, ventana, límites, fuentes habilitadas y clasificador sin guardar secretos.
+
+### MOT-01 · Pruebas reproducibles
+
+**Desarrollo y QA.** Tras 00, reutilizar SearchPlannerTests, FindingsDiffTests y GoogleNewsTests. Fijar reloj, respuestas, país, taxonomía y orden. Ejecutar con y sin caché.
+
+**Aceptación.** Cada prueba tiene expectativa independiente y resultado observado. Registrar cualquier divergencia como incidencia antes de tocar lógica.
+
+### MOT-02 · Cobertura por fuente
+
+**Backend y producto.** Tras 01, distinguir error, omisión, exclusión, caché, límites y respuesta vacía válida. Definir qué evidencia permite afirmar ausencia de coincidencias.
+
+**Aceptación.** En las pruebas, toda fuente del alcance tiene estado y motivo. Ningún fallo se presenta como búsqueda limpia. API, pantalla y PDF coinciden.
+
+### MOT-03 · Comparabilidad en monitoreo
+
+**Backend y QA.** Tras 02, comparar fechas, alcance, límites y versión de reglas en MonitoringRunFinalizer y FindingsDiff. Tratar registros históricos sin datos suficientes como inciertos.
+
+**Aceptación.** No cerrar hallazgos por pérdida de cobertura. Diferenciar ausencia en consulta comparable de levantamiento acreditado. Conservar nuevos hallazgos incluso en resultados parciales.
+
+### MOT-04 · Identidad y riesgo
+
+**Backend y especialista.** Tras 01, revisar OFAC y Banco Mundial. Separar candidato, identidad sustentada, conflicto y revisión. Mantener severidad máxima hasta validar otra política.
+
+**Aceptación.** Positivos detectados y homónimos sin sanción atribuida. La advertencia de tipo no altera riesgo. Cada severidad se explica con evidencia.
+
+### MOT-05 · Publicaciones y acontecimientos
+
+**Backend, reportes y Legal.** Tras 02, acordar retención y campos permitidos. Registrar procedencia antes de fusionar títulos o URL. Habilitar agrupación reversible en el reporte.
+
+**Aceptación.** Se pueden reconstruir las apariciones autorizadas y distinguir réplicas de hechos diferentes. Las réplicas por sí solas no aumentan riesgo.
+
+### MOT-06 · Piloto de siete fuentes
+
+**QA y responsable funcional.** Tras 03–05, verificar ONU, OFAC SDN, GAFI, SUNAT, INDECOPI, Banco Mundial y medios. Contrastar respuestas autorizadas con referencias fechadas.
+
+**Aceptación.** Cada prueba crítica aprobada y documentada. Separar disponibilidad, precisión y cobertura. Un fallo crítico impide aprobar la fuente.
+
+### MOT-07 · Extensión a 70 requisitos
+
+**Producto y QA.** Usar Cobertura y Aceptación como inventario preliminar. Confirmar ámbito, acceso, datos, equivalencias y obligatoriedad por fila con Centenario.
+
+**Aceptación.** Cada requisito se acredita en QA o queda pendiente con responsable. Cualquier reducción de alcance requiere acuerdo explícito.
+
+### MOT-08 · Evaluar Foundry
+
+**Especialista y Legal.** Con autorización, comparar clasificador local y Foundry usando los mismos artículos, separados por hecho y sujeto. Evaluar coste y duración.
+
+**Aceptación.** Registrar errores de rol, omisiones y abstenciones por versión. Aprobar el cambio solo con umbrales acordados antes de la prueba.
+
+## Decisiones de producto
+
+- **Medios.** Conservar las réplicas y su procedencia dentro de los permisos de uso. Diferenciar recuperación, publicación, acontecimiento y hallazgo. Revisar la colección por edición, `NewsDeduplicator`, `FactGroups` y la evidencia del reporte. Permitir inspección individual y agrupación reversible. Evitar que la frecuencia por sí sola agrave el riesgo.
+- **Identidad.** Una empresa homónima de una persona de OFAC requiere advertencia de tipo sin atribuirle la sanción ni cambiar su riesgo. El RUC de entrada solo acredita coincidencia documental si existe cotejo verificable en la fuente. Mantener inicialmente la máxima severidad y medir por separado identidad, rol y cobertura.
+- **Cobertura.** Separar coincidencias, vacío válido, exclusión justificada, datos insuficientes, indisponibilidad, parcialidad, límites y revisión. Registrar caché y antigüedad por separado. Los estados pueden coexistir.
+- **Privacidad.** Dar seguimiento a los hallazgos críticos de la auditoría sobre credenciales, registros, finalidad y acceso. Verificar WP-31, D-8 y D-9 antes de transferir o conservar datos. Usar casos sintéticos. Mantener pendiente la evaluación externa si falta autorización.
+
+## Pruebas
+
+Los ID T01–T16 corresponden a la hoja «Pruebas motor» del plan inicial. Las expectativas son criterios propuestos. Para cada defecto conservar la reproducción previa al cambio y repetirla después de corregirlo.
+
+| Caso | Preparación y acción | Resultado esperado | Componente | Estado | Evidencia |
+|---|---|---|---|---|---|
+| T01 · P0 | Ejecutar una búsqueda dos veces con respuestas congeladas y reloj fijo. Invertir el orden de artículos empatados. | Mismos candidatos seleccionados, hallazgos y riesgo. Registrar cualquier dependencia de orden. | AdverseMediaScraper | Pendiente | — |
+| T02 · P0 | Buscar empresa PE en una fuente internacional y una de EE. UU. con criterios territoriales distintos. | Contrastar plan y exclusiones con la política aprobada por fuente. No asumir que todas las listas extranjeras aplican. | SearchPlanner | Pendiente | — |
+| T03 · P0 | Solicitar una fuente desactivada, luego una activa que requiere RUC con documento inválido. | Diferenciar rechazo de configuración y omisión por dato inválido. Ninguno equivale a cero coincidencias. | SourceSelection y SearchPlanner | Pendiente | — |
+| T04 · P0 | Simular INDECOPI caído, HTML inesperado y una respuesta válida vacía. | Solo la última puede indicar ausencia de coincidencias. Verificar mensaje, resumen y PDF. | IndecopiScraper | Pendiente | — |
+| T05 · P0 | Repetir con caché vigente, resultado parcial previo, actualización forzada y cambio de ventana. | Identificar procedencia y fecha. Evitar reutilizar respuestas parciales o incompatibles como cobertura vigente. | ScreeningService | Pendiente | — |
+| T06 · P0 | Incluir un hecho de hace tres años en 3650 días y repetir con 365 días sin ese hecho. | Registrar fuera del periodo. No marcarlo resuelto. Mantener visible la evidencia histórica autorizada. | FindingsDiff | Pendiente | — |
+| T07 · P0 | Repetir con el mismo periodo. Superar por separado 60 candidatos, 30 clasificaciones y 20 hechos, desplazando un hallazgo anterior. | Indicar el límite afectado. Su ausencia no prueba resolución. Verificar también los valores justo en el límite. | AdverseMediaScraper y FindingsDiff | Pendiente | — |
+| T08 · P0 | Hacer fallar una de cuatro ventanas de Google y recuperar un hallazgo nuevo en otra. | Informar cobertura parcial, mostrar el nuevo hallazgo y evitar cierres por ausencia. | MonitoringRunFinalizer | Pendiente | — |
+| T09 · P0 | Comparar una sanción con baja oficial fechada con una noticia que simplemente ya no aparece. | Distinguir levantamiento acreditado de ausencia en consulta posterior. Mostrar motivo y fecha. | Monitoreo y reportes | Pendiente | — |
+| T10 · P1 | Usar ficha sintética OFAC con alias y buscar después una empresa homónima de la persona. | Detectar alias en el caso compatible. Para la empresa mostrar advertencia sin cambiar el riesgo. | OfacScraper | Pendiente | — |
+| T11 · P1 | Probar coincidencia por nombre y tipo en Banco Mundial con RUC aportado únicamente por el usuario. | No indicar que la fuente confirmó el RUC. Documentar nivel de identidad sustentado. | WBDEBARRED | Pendiente | — |
+| T12 · P1 | Recuperar siete apariciones de cinco publicaciones sobre un hecho. Incluir URL repetida, títulos idénticos y una rectificación. | Conservar procedencia de las siete, acceso a las cinco y una agrupación revisable. Mostrar la rectificación sin incremento por repetición. | Noticias y reporte | Pendiente | — |
+| T13 · P1 | Dos artículos con mismo título y fechas cercanas sobre empresas distintas. | Evitar pérdida de una publicación o atribución cruzada. Conservar ambas referencias. | NewsDeduplicator y FactGroups | Pendiente | — |
+| T14 · P1 | Clasificar denunciante, víctima, investigado, condenado y absuelto con la misma palabra sensible. | Justificar rol y estado procesal. No atribuir delito por mera mención. Remitir ambigüedad a revisión. | Clasificación y RiskLevels | Pendiente | — |
+| T15 · P1 | Comparar un registro ONU vigente y un homónimo incompatible. Consultar GAFI con país incluido y excluido. Probar SUNAT con RUC válido e inválido. | Verificar alias y referencia ONU, separar riesgo territorial de sanción individual y verificar condición SUNAT sin confundir documento inválido con resultado vacío. | ONU, GAFI y SUNAT | Pendiente | — |
+| T16 · P0 | Contrastar respuesta API, detalle, reporte y comparación histórica de los casos 04, 06, 07 y 08. | Mismos estados, motivos y totales explicables en todas las salidas. Conservar evidencia de ejecución y versiones. | Prueba de integración | Pendiente | — |
+
+## Medición
+
+| Control | Cómo verificar |
+|---|---|
+| Registro por ejecución | Guardar identificador de prueba, versión del motor, política, taxonomía, fecha, configuración, respuesta esperada y observada, incidencia y enlace autorizado. Usar datos sintéticos en desarrollo. |
+| Controles críticos | Exigir 100 % de los controles P0 aprobados, cero cierres falsos y cero fallos presentados como resultados limpios en el conjunto de control. Esto no estima el error en producción. |
+| Precisión y sensibilidad | Precisión = verdaderos positivos entre positivos atribuidos. Sensibilidad = verdaderos positivos entre positivos conocidos. Separar recuperación, identidad y rol. Informar tamaño, incertidumbre y abstenciones. Sin denominador, marcar sin datos. |
+| Disponibilidad y límites | Contar consultas completas, parciales, fallidas, limitadas y reutilizadas. Medir duración mediana y percentil 95 por fuente. Registrar límites por separado de errores, pues pueden coexistir. |
+| Despliegue | Revisar migración de ventanas y configuración efectiva, preparar reversión de aplicación y configuración, ejecutar pruebas con dependencias corporativas. La actualización de main puede iniciar QA. No se incluye en este plan una autorización de despliegue. |
+
+Exigir en los controles de aceptación resultados estables con entradas fijas, trazabilidad de cada hallazgo, estados explicados para todas las fuentes del alcance, conservación de todas las apariciones autorizadas y cero atribuciones por tipo incompatible. Registrar también descartes, falsos positivos y negativos. Separar pruebas deterministas de consultas en vivo.
+
+## Bitácora
+
+Actualizar el tablero y los casos afectados al cerrar cada sesión. Usar Pendiente, En curso, Bloqueado, En QA o Cerrado para las entregas. Cerrar con evidencia de sus criterios. Una prueba fallida documentada puede completar la caracterización y dejar abierta la corrección.
+
+| Sesión | Referencia | Hecho y evidencia | Pendiente y siguiente acción |
+|---|---|---|---|
+| Inicio | `93b0bb1` | Importación verificada y 78 pruebas aisladas previas. Se documentó el plan. | MOT-00 y MOT-01. Obtener versión corporativa y reproducir T06–T08 con respuestas sintéticas. |
+
+En cada nueva fila incluir fecha, ID, rama, commit o PR, pruebas ejecutadas y resultado, bloqueo, responsable propuesto y siguiente paso. Para trasladar cambios al repositorio corporativo registrar el parche o commit equivalente y verificar la base de destino. La actualización de `main` puede iniciar QA.

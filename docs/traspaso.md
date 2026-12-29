@@ -8,6 +8,7 @@ las mediciones de QA citadas, en esa fecha. Lo que no se puede comprobar desde e
 
 | Necesitas | Lee |
 | --- | --- |
+| Retomar la consolidación del motor, pruebas y seguimiento de fuentes | [Backlog del motor](backlog-motor.md) |
 | Levantar en local, endpoints, configuración, despliegue, cómo agregar una fuente | [README](../README.md) |
 | Cómo funciona hoy la búsqueda, la seguridad y la extensibilidad, con diagramas C4 y de secuencia | [docs/arquitectura](arquitectura/README.md) |
 | Por qué se decidió cada cosa | [ADR 0001–0015](adr/) |
