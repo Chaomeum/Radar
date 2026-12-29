@@ -1,0 +1,170 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using Radar.Api.Monitoring;
+using Radar.Contracts;
+using Radar.Sources;
+using Radar.Sources.AdverseMedia;
+using Radar.UnitTests.Support;
+
+namespace Radar.UnitTests.Sources.AdverseMedia;
+
+public sealed partial class GoogleNewsTests
+{
+    private const string SyntheticCompany = "Zetaficticia";
+    private static readonly RiskCategoryDescriptor[] TestTaxonomy =
+    [
+        ClassificationRequests.Category(10, "TerrorismOrganizedCrime", "Crime", Severities.High, ("es", "narcotráfico")),
+    ];
+
+    [Fact]
+    public async Task t01_distinct_tied_stories_are_stable_when_the_feed_is_reversed()
+    {
+        var stories = Enumerable.Range(1, 4).Select(id => Story(id, Now)).ToArray();
+        var previous = await SearchBingAsync(string.Concat(stories), 365, articles: 3, classifications: 2, findings: 1);
+        var current = await SearchBingAsync(string.Concat(stories.Reverse()), 365, articles: 3, classifications: 2, findings: 1);
+
+        Assert.Equal(3, Details(previous).Articles.Count);
+        Assert.Equal(2, Details(previous).ArticlesClassified);
+        Assert.Single(previous.Findings);
+        Assert.Equal(Details(previous).Articles.Select(a => (a.Url, a.IsFinding)), Details(current).Articles.Select(a => (a.Url, a.IsFinding)));
+        Assert.Equal(previous.Findings.ToArray(), current.Findings.ToArray());
+        Assert.Empty(Compare(previous, current).Changes);
+    }
+
+    [Fact]
+    public async Task t12_reversing_copies_currently_changes_the_representative_and_the_monitoring_fingerprint()
+    {
+        var copies = new[] { 1, 2, 1, 3, 4, 5, 5 }
+            .Select(id => Story(1, Now).Replace("/story/1", $"/story/{id}", StringComparison.Ordinal))
+            .ToArray();
+        var previous = await SearchBingAsync(string.Concat(copies), 365);
+        var current = await SearchBingAsync(string.Concat(copies.Reverse()), 365);
+
+        var urls = Assert.Single(Details(previous).Facts).Urls;
+        Assert.Equal(5, urls.Count);
+        Assert.Equal(urls.Order(StringComparer.Ordinal), Assert.Single(Details(current).Facts).Urls.Order(StringComparer.Ordinal));
+        Assert.Single(Details(previous).Articles);
+        var before = Assert.Single(previous.Findings);
+        var after = Assert.Single(current.Findings);
+        Assert.Equal(before.Severity, after.Severity);
+        Assert.NotEqual(before.Url, after.Url);
+        var diff = Compare(previous, current);
+        Assert.Equal(1, diff.NewCount);
+        Assert.Equal(1, diff.ResolvedCount);
+    }
+
+    // MOT-03: these characterization tests record observed false closures. Change the
+    // resolution expectations when monitoring can compare coverage across searches.
+    [Fact]
+    public async Task t06_shortening_the_lookback_currently_resolves_an_unchanged_three_year_old_story()
+    {
+        var story = Story(1, Now.AddYears(-3));
+        var previous = await SearchBingAsync(story, 3650);
+        var current = await SearchBingAsync(story, 365);
+
+        Assert.Single(previous.Findings);
+        Assert.Empty(current.Findings);
+        Assert.False(current.IsPartial);
+        Assert.False(Details(current).LimitReached);
+        Assert.Equal(1, Compare(previous, current).ResolvedCount);
+    }
+
+    [Theory]
+    [InlineData(60, 100, 100, 1, 0, 0)]
+    [InlineData(100, 30, 100, 0, 1, 0)]
+    [InlineData(100, 100, 20, 0, 0, 1)]
+    public async Task t07_one_extra_story_currently_resolves_the_displaced_story_at_each_cap(
+        int articles, int classifications, int findings, int beyondArticles, int beyondClassifications, int beyondFindings)
+    {
+        var limit = Math.Min(articles, Math.Min(classifications, findings));
+        var items = string.Concat(Enumerable.Range(1, limit).Select(i => Story(i, Now.AddHours(-i))));
+        var previous = await SearchBingAsync(items, 365, articles, classifications, findings);
+        var current = await SearchBingAsync(Story(0, Now) + items, 365, articles, classifications, findings);
+
+        Assert.Equal(limit, previous.Findings.Count);
+        Assert.False(Details(previous).LimitReached);
+        Assert.Equal(limit, current.Findings.Count);
+        var payload = Details(current);
+        Assert.Equal(beyondArticles, payload.BeyondArticleLimit);
+        Assert.Equal(beyondClassifications, payload.BeyondClassificationLimit);
+        Assert.Equal(beyondFindings, payload.BeyondFindingLimit);
+        Assert.False(current.IsPartial);
+        var diff = Compare(previous, current);
+        Assert.Equal(1, diff.NewCount);
+        Assert.Equal(1, diff.ResolvedCount);
+    }
+
+    [Fact]
+    public async Task t08_a_failed_google_window_preserves_the_missing_story_and_reports_the_new_one()
+    {
+        async Task<SourceScrapeResult> SearchAsync(bool outage)
+        {
+            var handler = new StubHandler(request =>
+            {
+                var uri = request.RequestUri!;
+                if (uri.AbsolutePath != "/rss/search")
+                {
+                    return new HttpResponseMessage(HttpStatusCode.NotFound);
+                }
+
+                var query = Uri.UnescapeDataString(uri.Query);
+                if (query.Contains("after:2026-01-02", StringComparison.Ordinal))
+                {
+                    return outage ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : Response(Story(1, Now.AddMonths(-10)));
+                }
+
+                return Response(outage && query.Contains("after:2026-10-03", StringComparison.Ordinal)
+                    ? Story(2, Now.AddDays(-1)) : string.Empty);
+            });
+            return await RunAsync(handler, WindowSettings("\"providers\":[\"google\"],"), new ManualTimeProvider(Now), SyntheticCompany, TestTaxonomy);
+        }
+
+        var previous = await SearchAsync(false);
+        var current = await SearchAsync(true);
+        Assert.Single(previous.Findings);
+        Assert.False(previous.IsPartial);
+        Assert.Single(current.Findings);
+        Assert.True(current.IsPartial);
+        var editions = Details(current).Editions;
+        Assert.Equal(8, editions.Count);
+        Assert.Equal(2, editions.Count(edition => edition.Error is not null));
+        var diff = Compare(previous, current);
+        Assert.Equal(1, diff.NewCount);
+        Assert.Equal(0, diff.ResolvedCount);
+    }
+
+    private static Task<SourceScrapeResult> SearchBingAsync(string items, int days, int articles = 60, int classifications = 30, int findings = 20)
+    {
+        var settings = WindowSettings($$"""
+            "providers":["bing"],"maxPages":1,"lookbackDays":{{days}},
+            "maxArticles":{{articles}},"maxClassifications":{{classifications}},"maxFindings":{{findings}},
+            """);
+        return RunAsync(new StubHandler(_ => Response(items)), settings, new ManualTimeProvider(Now), SyntheticCompany, TestTaxonomy);
+    }
+
+    private static string Story(int id, DateTimeOffset date) => $"""
+        <item><title>{SyntheticCompany} fue condenada por narcotráfico en caso {id}</title>
+        <link>https://example.test/story/{id}</link><pubDate>{date:R}</pubDate></item>
+        """;
+
+    private static HttpResponseMessage Response(string items) =>
+        new(HttpStatusCode.OK) { Content = new StringContent(Feed(items), Encoding.UTF8, "application/xml") };
+
+    private static AdverseMediaPayload Details(SourceScrapeResult result) =>
+        result.Payload.Deserialize<AdverseMediaPayload>(PayloadOptions)!;
+
+    private static FindingsDiffResult Compare(SourceScrapeResult previous, SourceScrapeResult current) =>
+        FindingsDiff.Compare(Snapshot(previous), Snapshot(current));
+
+    // Project the same fields as MonitoringRunFinalizer.LoadSnapshotsAsync without SQL.
+    private static FindingsSnapshot Snapshot(SourceScrapeResult result)
+    {
+        var facts = result.Findings.Select(f => new FindingFact(
+            "AM",
+            FindingFingerprint.Compute("AM", f.FindingType, f.MatchedName, f.MatchedDocument, f.EventDate, f.Url, f.Description),
+            f.FindingType, f.MatchedName, f.Severity)).ToList();
+        var answered = new HashSet<string>(StringComparer.Ordinal) { "AM" };
+        return new FindingsSnapshot(facts, answered, result.IsPartial ? answered : null);
+    }
+}

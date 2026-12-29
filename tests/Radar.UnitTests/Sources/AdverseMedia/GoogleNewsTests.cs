@@ -12,7 +12,7 @@ using Radar.UnitTests.Support;
 
 namespace Radar.UnitTests.Sources.AdverseMedia;
 
-public sealed class GoogleNewsTests
+public sealed partial class GoogleNewsTests
 {
     private const string GoogleRss = """
         <?xml version="1.0" encoding="UTF-8"?>
@@ -231,7 +231,12 @@ public sealed class GoogleNewsTests
             """,
             TimeProvider.System);
 
-    private static async Task<SourceScrapeResult> RunAsync(StubHandler handler, string settingsJson, TimeProvider timeProvider)
+    private static async Task<SourceScrapeResult> RunAsync(
+        StubHandler handler,
+        string settingsJson,
+        TimeProvider timeProvider,
+        string subjectName = "Cosapi",
+        IReadOnlyList<RiskCategoryDescriptor>? taxonomy = null)
     {
         var factory = new StubFactory(handler);
         var scraper = new AdverseMediaScraper(
@@ -249,11 +254,11 @@ public sealed class GoogleNewsTests
                 SearchId = Guid.NewGuid(),
                 ResultId = Guid.NewGuid(),
                 TenantCode = "t",
-                RequestedAt = DateTimeOffset.UtcNow,
-                Subject = new SubjectDescriptor { Id = Guid.NewGuid(), Type = SubjectType.Company, Name = "Cosapi", Country = "PE" },
+                RequestedAt = timeProvider.GetUtcNow(),
+                Subject = new SubjectDescriptor { Id = Guid.NewGuid(), Type = SubjectType.Company, Name = subjectName, Country = "PE" },
                 Source = new SourceDescriptor { Code = "AM", TimeoutSeconds = 60, MaxConcurrency = 1, PayloadSchemaVersion = 1, Settings = settings.RootElement.Clone() },
                 Settings = SourceSettings.From(settings.RootElement.Clone()),
-                RiskTaxonomy = SeedTaxonomy.Categories,
+                RiskTaxonomy = taxonomy ?? SeedTaxonomy.Categories,
             },
             CancellationToken.None);
     }
