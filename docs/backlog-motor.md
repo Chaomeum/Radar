@@ -2,7 +2,7 @@
 
 **Objetivo.** Poder justificar qué se consultó, a quién corresponde la evidencia, cómo se clasificó y qué limitaciones tuvo cada investigación. La prioridad es la fiabilidad del motor. Los ajustes visuales se limitan a reflejar estos cambios.
 
-**Próxima sesión.** Continuar MOT-01 con T10, T11, T13–T16 y la rectificación de T12. Priorizar el control de FTODELIST con nueva designación y sanción independiente. Ejecutar los controles corporativos de [cobertura](qa/mot-01-cobertura.md) cuando estén disponibles. QA pendiente para MOT-00.
+**Próxima sesión.** Iniciar MOT-02 en una rama derivada de esta caracterización. Priorizar la divergencia de T07 entre reporte y monitoreo, luego T06 y T12 con MOT-03. Mantener abiertos MOT-00 y MOT-01 hasta comprobar QA y los controles de integración pendientes. Ver [tercera ronda](qa/mot-01-identidad.md).
 
 - [Tablero](#tablero) · [Pruebas](#pruebas) · [Medición](#medición) · [Bitácora](#bitácora)
 - [Matriz de 70 requisitos y controles por fuente](motor-fuentes.md) · [Arquitectura de búsqueda](arquitectura/busqueda.md)
@@ -23,7 +23,7 @@ P0 protege la validez de las conclusiones. P1 cubre identidad, evidencia y valid
 | ID | Entrega | Depende de | Controles | Estado | PR o evidencia |
 |---|---|---|---|---|---|
 | MOT-00 · P0 | Base de referencia | — | Configuración | En curso | [50b8471](qa/mot-01-medios.md) |
-| MOT-01 · P0 | Pruebas reproducibles | 00 para cerrar | T01–T16 | En curso | [Medios](qa/mot-01-medios.md) y [cobertura](qa/mot-01-cobertura.md) |
+| MOT-01 · P0 | Pruebas reproducibles | 00 para cerrar | T01–T16 | En curso | [Identidad y reporte](qa/mot-01-identidad.md) · [Medios](qa/mot-01-medios.md) y [cobertura](qa/mot-01-cobertura.md) |
 | MOT-02 · P0 | Cobertura por fuente | 01 | T02–T05, T16 | Pendiente | — |
 | MOT-03 · P0 | Comparabilidad en monitoreo | 02 | T06–T09, T16 | Pendiente | — |
 | MOT-04 · P1 | Identidad y riesgo | 01 | T10, T11, T14 | Pendiente | — |
@@ -121,13 +121,13 @@ Los ID T01–T16 corresponden a la hoja «Pruebas motor» del plan inicial. Las 
 | T07 · P0 | Repetir con el mismo periodo. Superar por separado 60 candidatos, 30 clasificaciones y 20 hechos, desplazando un hallazgo anterior. | Indicar el límite afectado. Su ausencia no prueba resolución. Verificar también los valores justo en el límite. | AdverseMediaScraper y FindingsDiff | Falla | [50b8471](qa/mot-01-medios.md) |
 | T08 · P0 | Hacer fallar una de cuatro ventanas de Google y recuperar un hallazgo nuevo en otra. | Informar cobertura parcial, mostrar el nuevo hallazgo y evitar cierres por ausencia. | MonitoringRunFinalizer | Pasa aislada | [50b8471](qa/mot-01-medios.md) |
 | T09 · P0 | Comparar una sanción con baja oficial fechada con una noticia que simplemente ya no aparece. | Distinguir levantamiento acreditado de ausencia en consulta posterior. Mostrar motivo y fecha. | Monitoreo y reportes | Falla | [904d1e3](qa/mot-01-cobertura.md) |
-| T10 · P1 | Usar ficha sintética OFAC con alias y buscar después una empresa homónima de la persona. | Detectar alias en el caso compatible. Para la empresa mostrar advertencia sin cambiar el riesgo. | OfacScraper | Pendiente | — |
-| T11 · P1 | Probar coincidencia por nombre y tipo en Banco Mundial con RUC aportado únicamente por el usuario. | No indicar que la fuente confirmó el RUC. Documentar nivel de identidad sustentado. | WBDEBARRED | Pendiente | — |
-| T12 · P1 | Recuperar siete apariciones de cinco publicaciones sobre un hecho. Incluir URL repetida, títulos idénticos y una rectificación. | Conservar procedencia de las siete, acceso a las cinco y una agrupación revisable. Mostrar la rectificación sin incremento por repetición. | Noticias y reporte | Falla parcial | [50b8471](qa/mot-01-medios.md) |
-| T13 · P1 | Dos artículos con mismo título y fechas cercanas sobre empresas distintas. | Evitar pérdida de una publicación o atribución cruzada. Conservar ambas referencias. | NewsDeduplicator y FactGroups | Pendiente | — |
-| T14 · P1 | Clasificar denunciante, víctima, investigado, condenado y absuelto con la misma palabra sensible. | Justificar rol y estado procesal. No atribuir delito por mera mención. Remitir ambigüedad a revisión. | Clasificación y RiskLevels | Pendiente | — |
-| T15 · P1 | Comparar un registro ONU vigente y un homónimo incompatible. Consultar GAFI con país incluido y excluido. Probar SUNAT con RUC válido e inválido. | Verificar alias y referencia ONU, separar riesgo territorial de sanción individual y verificar condición SUNAT sin confundir documento inválido con resultado vacío. | ONU, GAFI y SUNAT | Pendiente | — |
-| T16 · P0 | Contrastar respuesta API, detalle, reporte y comparación histórica de los casos 04, 06, 07 y 08. | Mismos estados, motivos y totales explicables en todas las salidas. Conservar evidencia de ejecución y versiones. | Prueba de integración | Pendiente | — |
+| T10 · P1 | Usar ficha sintética OFAC con alias y buscar después una empresa homónima de la persona. | Detectar alias en el caso compatible. Para la empresa mostrar advertencia sin cambiar el riesgo. | OfacScraper | Pasa aislada | [b6bedce](qa/mot-01-identidad.md) |
+| T11 · P1 | Probar coincidencia por nombre y tipo en Banco Mundial con RUC aportado únicamente por el usuario. | No indicar que la fuente confirmó el RUC. Documentar nivel de identidad sustentado. | WBDEBARRED | Pasa conector | [b6bedce](qa/mot-01-identidad.md) |
+| T12 · P1 | Recuperar siete apariciones de cinco publicaciones sobre un hecho. Incluir URL repetida, títulos idénticos y una rectificación. | Conservar procedencia de las siete, acceso a las cinco y una agrupación revisable. Mostrar la rectificación sin incremento por repetición. | Noticias y reporte | Falla | [b6bedce](qa/mot-01-identidad.md) |
+| T13 · P1 | Dos artículos con mismo título y fechas cercanas sobre empresas distintas. | Evitar pérdida de una publicación o atribución cruzada. Conservar ambas referencias. | NewsDeduplicator y FactGroups | Falla | [b6bedce](qa/mot-01-identidad.md) |
+| T14 · P1 | Clasificar denunciante, víctima, investigado, condenado y absuelto con la misma palabra sensible. | Justificar rol y estado procesal. No atribuir delito por mera mención. Remitir ambigüedad a revisión. | Clasificación y RiskLevels | Falla en dos roles | [b6bedce](qa/mot-01-identidad.md) |
+| T15 · P1 | Comparar un registro ONU vigente y un homónimo incompatible. Consultar GAFI con país incluido y excluido. Probar SUNAT con RUC válido e inválido. | Verificar alias y referencia ONU, separar riesgo territorial de sanción individual y verificar condición SUNAT sin confundir documento inválido con resultado vacío. | ONU, GAFI y SUNAT | Parcial, revisar GAFI | [b6bedce](qa/mot-01-identidad.md) |
+| T16 · P0 | Contrastar respuesta API, detalle, reporte y comparación histórica de los casos 04, 06, 07 y 08. | Mismos estados, motivos y totales explicables en todas las salidas. Conservar evidencia de ejecución y versiones. | Prueba de integración | Divergencias | [b6bedce](qa/mot-01-identidad.md) |
 
 ## Medición
 
@@ -150,5 +150,6 @@ Actualizar el tablero y los casos afectados al cerrar cada sesión. Usar Pendien
 | Inicio | `93b0bb1` | Importación verificada y 78 pruebas aisladas previas. Se documentó el plan. | MOT-00 y MOT-01. Obtener versión corporativa y reproducir T06–T08 con respuestas sintéticas. |
 | 2026-12-29 · MOT-00/01 | `test/engine-characterization` · `50b8471` | [71 de referencia y 7 nuevas](qa/mot-01-medios.md). Cinco anomalías reproducidas. Sin cambios funcionales. | Desarrollo continúa T02–T05 y T09. QA debe identificar versión y configuración. |
 | 2026-12-29 · MOT-01 | `test/engine-characterization` · `904d1e3` | [101 pruebas aisladas](qa/mot-01-cobertura.md). Retiro con severidad alta y ausencia interpretada como resolución. | Desarrollo continúa identidad y rol. QA verifica T03, T05 y T16. Producto revisa ámbito de FINRA y tratamiento histórico de retiros. |
+| 2026-12-29 · MOT-01 | `test/engine-characterization` · `b6bedce` | [123 pruebas .NET y 33 del portal](qa/mot-01-identidad.md). Divergencias de comparación y errores de atribución. | Desarrollo inicia MOT-02. QA verifica T03, T05 y T16. Producto revisa retiros, roles y GAFI. |
 
 En cada nueva fila incluir fecha, ID, rama, commit o PR, pruebas ejecutadas y resultado, bloqueo, responsable propuesto y siguiente paso. Para trasladar cambios al repositorio corporativo registrar el parche o commit equivalente y verificar la base de destino. La actualización de `main` puede iniciar QA.
