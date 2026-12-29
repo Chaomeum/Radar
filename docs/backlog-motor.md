@@ -2,7 +2,7 @@
 
 **Objetivo.** Poder justificar qué se consultó, a quién corresponde la evidencia, cómo se clasificó y qué limitaciones tuvo cada investigación. La prioridad es la fiabilidad del motor. Los ajustes visuales se limitan a reflejar estos cambios.
 
-**Próxima sesión.** Continuar MOT-02 con T05 (caché y configuración) y T16 (coherencia del historial). Retomar desde [la corrección de cobertura](qa/mot-02-cobertura.md) en `fix/source-coverage`. Mantener pendientes la versión de QA y los controles corporativos.
+**Próxima sesión.** Avanzar MOT-05 con T12 y T13 para conservar apariciones y evitar atribuciones cruzadas. En paralelo, validar [T05 en SQL](qa/mot-02-cache.md) y T16 en QA. Sigue pendiente identificar la versión desplegada.
 
 - [Tablero](#tablero) · [Pruebas](#pruebas) · [Medición](#medición) · [Bitácora](#bitácora)
 - [Matriz de 70 requisitos y controles por fuente](motor-fuentes.md) · [Arquitectura de búsqueda](arquitectura/busqueda.md)
@@ -24,7 +24,7 @@ P0 protege la validez de las conclusiones. P1 cubre identidad, evidencia y valid
 |---|---|---|---|---|---|
 | MOT-00 · P0 | Base de referencia | — | Configuración | En curso | [50b8471](qa/mot-01-medios.md) |
 | MOT-01 · P0 | Pruebas reproducibles | 00 para cerrar | T01–T16 | En curso | [Identidad y reporte](qa/mot-01-identidad.md) · [Medios](qa/mot-01-medios.md) y [cobertura](qa/mot-01-cobertura.md) |
-| MOT-02 · P0 | Cobertura por fuente | 01 | T02–T05, T16 | En curso | [768e4f5](qa/mot-02-cobertura.md) |
+| MOT-02 · P0 | Cobertura por fuente | 01 | T02–T05, T16 | En curso | [768e4f5](qa/mot-02-cobertura.md) y [1e13de0](qa/mot-02-cache.md) |
 | MOT-03 · P0 | Comparabilidad en monitoreo | 02 | T06–T09, T16 | En curso | [768e4f5](qa/mot-02-cobertura.md) |
 | MOT-04 · P1 | Identidad y riesgo | 01 | T10, T11, T14 | Pendiente | — |
 | MOT-05 · P1 | Publicaciones y acontecimientos | 02 y retención | T01, T07, T12, T13 | Pendiente | — |
@@ -116,7 +116,7 @@ Los ID T01–T16 corresponden a la hoja «Pruebas motor» del plan inicial. Las 
 | T02 · P0 | Buscar empresa PE en una fuente internacional y una de EE. UU. con criterios territoriales distintos. | Contrastar plan y exclusiones con la política aprobada por fuente. No asumir que todas las listas extranjeras aplican. | SearchPlanner | Política pendiente | [904d1e3](qa/mot-01-cobertura.md) |
 | T03 · P0 | Solicitar una fuente desactivada, luego una activa que requiere RUC con documento inválido. | Diferenciar rechazo de configuración y omisión por dato inválido. Ninguno equivale a cero coincidencias. | SourceSelection y SearchPlanner | Parcial | [904d1e3](qa/mot-01-cobertura.md) |
 | T04 · P0 | Simular INDECOPI caído, HTML inesperado y una respuesta válida vacía. | Solo la última puede indicar ausencia de coincidencias. Verificar mensaje, resumen y PDF. | IndecopiScraper | Pasa conector | [904d1e3](qa/mot-01-cobertura.md) |
-| T05 · P0 | Repetir con caché vigente, resultado parcial previo, actualización forzada y cambio de ventana. | Identificar procedencia y fecha. Evitar reutilizar respuestas parciales o incompatibles como cobertura vigente. | ScreeningService | Pendiente SQL | [904d1e3](qa/mot-01-cobertura.md) |
+| T05 · P0 | Repetir con caché vigente, resultado parcial previo, actualización forzada y cambio de ventana. | Identificar procedencia y fecha. Evitar reutilizar respuestas parciales o incompatibles como cobertura vigente. | ScreeningService | Pasa aislada, falta SQL | [1e13de0](qa/mot-02-cache.md) |
 | T06 · P0 | Incluir un hecho de hace tres años en 3650 días y repetir con 365 días sin ese hecho. | Registrar fuera del periodo. No marcarlo resuelto. Mantener visible la evidencia histórica autorizada. | FindingsDiff | Pasa aislada | [768e4f5](qa/mot-02-cobertura.md) |
 | T07 · P0 | Repetir con el mismo periodo. Superar por separado 60 candidatos, 30 clasificaciones y 20 hechos, desplazando un hallazgo anterior. | Indicar el límite afectado. Su ausencia no prueba resolución. Verificar también los valores justo en el límite. | AdverseMediaScraper y FindingsDiff | Pasa aislada | [768e4f5](qa/mot-02-cobertura.md) |
 | T08 · P0 | Hacer fallar una de cuatro ventanas de Google y recuperar un hallazgo nuevo en otra. | Informar cobertura parcial, mostrar el nuevo hallazgo y evitar cierres por ausencia. | MonitoringRunFinalizer | Pasa aislada | [50b8471](qa/mot-01-medios.md) |
@@ -152,5 +152,6 @@ Actualizar el tablero y los casos afectados al cerrar cada sesión. Usar Pendien
 | 2026-12-29 · MOT-01 | `test/engine-characterization` · `904d1e3` | [101 pruebas aisladas](qa/mot-01-cobertura.md). Retiro con severidad alta y ausencia interpretada como resolución. | Desarrollo continúa identidad y rol. QA verifica T03, T05 y T16. Producto revisa ámbito de FINRA y tratamiento histórico de retiros. |
 | 2026-12-29 · MOT-01 | `test/engine-characterization` · `b6bedce` | [123 pruebas .NET y 33 del portal](qa/mot-01-identidad.md). Divergencias de comparación y errores de atribución. | Desarrollo inicia MOT-02. QA verifica T03, T05 y T16. Producto revisa retiros, roles y GAFI. |
 | 2026-12-29 · MOT-02/03 | `fix/source-coverage` · `768e4f5` | [135 pruebas .NET y 33 del portal](qa/mot-02-cobertura.md). Cero cierres por ausencia de noticias en los controles. | Desarrollo continúa T05 y T16. QA pendiente. |
+| 2026-12-29 · MOT-02 | `fix/source-coverage` · `1e13de0` | [147 pruebas .NET aisladas](qa/mot-02-cache.md). AM vuelve a consultar si la cobertura es incompatible. | Validar T05 en SQL y T16 en QA. Desarrollo continúa T12 y T13. |
 
 En cada nueva fila incluir fecha, ID, rama, commit o PR, pruebas ejecutadas y resultado, bloqueo, responsable propuesto y siguiente paso. Para trasladar cambios al repositorio corporativo registrar el parche o commit equivalente y verificar la base de destino. La actualización de `main` puede iniciar QA.
