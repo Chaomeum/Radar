@@ -134,6 +134,58 @@ public sealed partial class GoogleNewsTests
         Assert.Equal(0, diff.ResolvedCount);
     }
 
+    [Fact]
+    public async Task t12_a_correction_reporting_acquittal_currently_adds_a_second_adverse_finding()
+    {
+        var original = Story(1, Now.AddDays(-2));
+        var correction = Story(2, Now)
+            .Replace("caso 2", "caso 1", StringComparison.Ordinal)
+            .Replace("fue condenada", "fue absuelta", StringComparison.Ordinal);
+        var result = await SearchBingAsync(original + correction, 365);
+        Assert.Equal(2, Details(result).Articles.Count);
+        Assert.Equal(2, result.Findings.Count);
+        Assert.Contains(result.Findings, f => f.Description.Contains("absuelta", StringComparison.Ordinal) && f.Severity == Severities.Low);
+    }
+
+    [Fact]
+    public async Task t13_same_title_currently_loses_the_second_company_description_before_screening()
+    {
+        static string Item(int id, string name) =>
+            $"<item><title>Proceso por narcotráfico</title><description>{name} fue condenada por narcotráfico</description><link>https://example.test/{id}</link><pubDate>{Now.AddHours(-id):R}</pubDate></item>";
+        var target = Item(1, SyntheticCompany);
+        var other = Item(2, "Otraempresa");
+        var first = await SearchBingAsync(target + other, 365);
+        var reversed = await SearchBingAsync(other + target, 365);
+        Assert.Single(Details(first).Articles);
+        Assert.Single(Details(reversed).Articles);
+        Assert.Single(first.Findings);
+        Assert.Empty(reversed.Findings);
+    }
+
+    [Theory]
+    [InlineData("denuncia", Involvements.Accused, Severities.High)]
+    [InlineData("es víctima de", Involvements.Victim, null)]
+    [InlineData("es investigada por", Involvements.Investigated, Severities.High)]
+    [InlineData("es acusada de", Involvements.Accused, Severities.High)]
+    [InlineData("fue condenada por", Involvements.Sentenced, Severities.High)]
+    [InlineData("fue absuelta de", Involvements.Mentioned, Severities.Low)]
+    public async Task t14_current_role_and_severity_for_the_same_risk_term(string verb, string involvement, string? severity)
+    {
+        var story = Story(1, Now).Replace("fue condenada por", verb, StringComparison.Ordinal);
+        var result = await SearchBingAsync(story, 365);
+        var article = Assert.Single(Details(result).Articles);
+        Assert.Equal(involvement, article.Classification!.Involvement);
+        Assert.Equal(severity is not null, article.IsFinding);
+        if (severity is null)
+        {
+            Assert.Empty(result.Findings);
+        }
+        else
+        {
+            Assert.Equal(severity, Assert.Single(result.Findings).Severity);
+        }
+    }
+
     private static Task<SourceScrapeResult> SearchBingAsync(string items, int days, int articles = 60, int classifications = 30, int findings = 20)
     {
         var settings = WindowSettings($$"""

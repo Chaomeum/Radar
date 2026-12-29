@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Radar.Api.Domain.Screening;
+using Radar.Api.Monitoring;
 using Radar.Api.Reports;
 using Radar.Api.Screening;
 using Radar.Contracts;
@@ -122,6 +123,71 @@ public sealed class ScreeningReportBuilderTests
 
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
         Assert.True(pdf.Length > 5_000);
+    }
+
+    [Theory]
+    [InlineData("INDECOPI", false, false, "MissingResult")]
+    [InlineData("AM", false, false, null)]
+    [InlineData("AM", true, false, "ProcessingLimit")]
+    [InlineData("AM", false, true, "PartialResult")]
+    public void t16_review_flags_and_window_changes_in_the_serialized_view_and_report(
+        string code, bool limited, bool partial, string? expectedReview)
+    {
+        var previous = Source(code, 1, Finding("Media", "High", "Earlier"));
+        previous = previous with
+        {
+            Result = previous.Result! with { Payload = JsonSerializer.SerializeToElement(new { settings = new { lookbackDays = 3650 } }) },
+        };
+        var source = Source(code, 0);
+        var current = code == "INDECOPI"
+            ? source with { Status = SearchStatus.Failed, Result = null, ErrorCode = "SourceUnavailable" }
+            : source with
+            {
+                Result = source.Result! with
+                {
+                    IsPartial = partial,
+                    Payload = JsonSerializer.SerializeToElement(new { limitReached = limited, settings = new { lookbackDays = 365 } }),
+                },
+            };
+
+        var json = JsonSerializer.SerializeToElement(current, JsonSerializerOptions.Web);
+        Assert.Equal(expectedReview, json.GetProperty("reviewCode").GetString());
+        var model = ScreeningReportBuilder.Build(Screening(ScreeningOrigin.Automatic), Results(current), Results(previous), Now);
+        Assert.Equal(expectedReview is not null, model.RequiresReview);
+        if (expectedReview is null)
+        {
+            // T06: the report currently treats the shorter window as comparable.
+            Assert.Equal(1, model.Comparison!.ResolvedFindings);
+        }
+        else
+        {
+            Assert.Null(model.Comparison);
+        }
+
+        Assert.NotEmpty(ScreeningReportRenderer.Render(model));
+    }
+
+    [Fact]
+    public void t16_changing_only_the_representative_url_currently_changes_monitoring_but_not_the_report()
+    {
+        var before = Finding("Media", "High", "Same story") with { Url = "https://example.test/first" };
+        var after = before with { Url = "https://example.test/second" };
+        var model = ScreeningReportBuilder.Build(Screening(ScreeningOrigin.Automatic),
+            Results(Source("AM", 1, after)), Results(Source("AM", 1, before)), Now);
+        Assert.NotNull(model.Comparison);
+        Assert.Empty(model.Comparison.NewFindings);
+        Assert.Equal(0, model.Comparison.ResolvedFindings);
+
+        static FindingsSnapshot Snapshot(FindingView f)
+        {
+            var key = FindingFingerprint.Compute("AM", f.FindingType, f.MatchedName, f.MatchedDocument, f.EventDate, f.Url, f.Description);
+            return new FindingsSnapshot([new FindingFact("AM", key, f.FindingType, f.MatchedName, f.Severity)],
+                new HashSet<string>(StringComparer.Ordinal) { "AM" });
+        }
+
+        var diff = FindingsDiff.Compare(Snapshot(before), Snapshot(after));
+        Assert.Equal(1, diff.NewCount);
+        Assert.Equal(1, diff.ResolvedCount);
     }
 
     private static ScreeningResponse Screening(ScreeningOrigin origin) =>

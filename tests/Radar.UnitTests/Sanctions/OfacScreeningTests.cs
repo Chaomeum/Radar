@@ -46,6 +46,7 @@ public sealed class OfacScreeningTests
     [Theory]
     [InlineData("Ana Sol Torres", SubjectType.Person, true, false)]
     [InlineData("Ana Sol Torres", SubjectType.Company, false, true)]
+    [InlineData("Luz Rivera", SubjectType.Person, true, false)]
     [InlineData("Luz Rivera", SubjectType.Company, false, true)]
     [InlineData("Ana Torres", SubjectType.Company, false, false)]
     [InlineData("Grupo Norte", SubjectType.Person, false, true)]
