@@ -16,7 +16,8 @@ namespace Radar.Sources.AdverseMedia;
 /// </summary>
 /// <remarks>
 /// Settings: <c>baseUrl</c>, <c>googleBaseUrl</c>, <c>providers</c> (<c>bing</c>, <c>google</c>; both by default), <c>editions</c> (see <see cref="NewsEdition"/>), <c>maxPages</c> (4), <c>fullText</c> (true),
-/// <c>lookbackDays</c> (3650), <c>maxArticles</c> (60), <c>maxClassifications</c> (30),
+/// <c>lookbackDays</c> (365), <c>googleWindowDays</c> (92: Google News is asked once per window of the lookback, at most
+/// <see cref="NewsDateWindows.MaxWindows"/>; 0 asks once without dates), <c>maxArticles</c> (60), <c>maxClassifications</c> (30),
 /// <c>classificationConcurrency</c> (4), <c>minMentionScore</c> (0.5), <c>minRelevance</c> (0.6) and
 /// <c>maxFindings</c> (20 adverse facts; syndicated copies count once and each fact gives a finding per category).
 /// The link of each item of the RSS carries the address of the article in its <c>url</c> parameter, and its
@@ -81,7 +82,11 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
         }
 
         var client = _httpClientFactory.CreateClient(SourceHttp.ClientName);
-        var requests = options.Providers.SelectMany(provider => editions.SelectMany(edition => ProviderQueries(provider, edition, queries, searchName, subject.Type).Select(q => (provider, edition, q))));
+        var now = _timeProvider.GetUtcNow();
+        var windows = NewsDateWindows.Split(DateOnly.FromDateTime(now.UtcDateTime), options.LookbackDays, options.GoogleWindowDays);
+        var requests = options.Providers.SelectMany(provider => editions.SelectMany(edition => ProviderQueries(provider, edition, queries, searchName, subject.Type)
+            .SelectMany(q => provider == NewsProviders.Google && windows.Count > 0 ? windows.Select(window => NewsDateWindows.GoogleQuery(q, window)) : [q])
+            .Select(q => (provider, edition, q))));
         var fetched = await Task.WhenAll(requests.Select(request => FetchEditionAsync(client, request.provider, request.edition, options, request.q, cancellationToken)));
         if (fetched.All(edition => edition.ErrorCode is not null))
         {
@@ -93,13 +98,16 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
             };
         }
 
-        var now = _timeProvider.GetUtcNow();
         var since = now.AddDays(-options.LookbackDays);
-        var candidates = NewsDeduplicator.Merge(fetched.SelectMany(edition => edition.Articles.Select(article => article with { Providers = article.Providers.Count == 0 ? [edition.Provider] : article.Providers })))
-            .Where(article => article.PublishedAt is not { } published || published >= since)
-            .Select(article => (Article: article, Score: SubjectMentionScorer.Find(subject.Name, subject.Type, Excerpt(article), options.MinMentionScore).Score))
-            .OrderByDescending(item => item.Score)
-            .ThenByDescending(item => item.Article.PublishedAt ?? DateTimeOffset.MinValue)
+        var candidates = NewsDateWindows.Interleave(
+                NewsDeduplicator.Merge(fetched.SelectMany(edition => edition.Articles.Select(article => article with { Providers = article.Providers.Count == 0 ? [edition.Provider] : article.Providers })))
+                    .Where(article => article.PublishedAt is not { } published || published >= since)
+                    .Select(article => (Article: article, Score: SubjectMentionScorer.Find(subject.Name, subject.Type, Excerpt(article), options.MinMentionScore).Score))
+                    .OrderByDescending(item => item.Score)
+                    .ThenByDescending(item => item.Article.PublishedAt ?? DateTimeOffset.MinValue),
+                windows,
+                item => item.Article.PublishedAt,
+                item => item.Score >= options.MinMentionScore)
             .Take(options.MaxArticles)
             .Select(item => item.Article)
             .ToList();
@@ -116,9 +124,13 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
                 SubjectMentionScorer.Find(subject.Name, subject.Type, Excerpt(article), options.MinMentionScore)))
             .ToList();
 
-        var ranked = screened
-            .OrderByDescending(article => article.Excerpt.Score)
-            .ThenByDescending(article => article.Article.PublishedAt ?? DateTimeOffset.MinValue)
+        var ranked = NewsDateWindows.Interleave(
+                screened
+                    .OrderByDescending(article => article.Excerpt.Score)
+                    .ThenByDescending(article => article.Article.PublishedAt ?? DateTimeOffset.MinValue),
+                windows,
+                article => article.Article.PublishedAt,
+                article => article.Excerpt.Score >= options.MinMentionScore)
             .ToList();
         var classifier = ReusingRiskClassifier.For(_classifier, query, AdverseMediaPayload.SchemaVersion, ReadClassifications, _logger);
         foreach (var article in ranked.Skip(options.MaxClassifications))
@@ -162,6 +174,7 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
                 MaxPages = options.MaxPages,
                 FullText = options.FullText,
                 LookbackDays = options.LookbackDays,
+                GoogleWindowDays = options.GoogleWindowDays,
                 MaxArticles = options.MaxArticles,
                 MaxClassifications = options.MaxClassifications,
                 MinMentionScore = options.MinMentionScore,
@@ -571,6 +584,7 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
         public required int MaxPages { get; init; }
         public required bool FullText { get; init; }
         public required int LookbackDays { get; init; }
+        public required int GoogleWindowDays { get; init; }
         public required int MaxArticles { get; init; }
         public required int MaxClassifications { get; init; }
         public required int ClassificationConcurrency { get; init; }
@@ -620,7 +634,8 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
                 Editions = editions is { Count: > 0 } ? editions : NewsEdition.Defaults,
                 MaxPages = Math.Clamp(settings.GetInt("maxPages", 4), 1, 10),
                 FullText = settings.GetBool("fullText", true),
-                LookbackDays = Math.Clamp(settings.GetInt("lookbackDays", 3650), 1, 36500),
+                LookbackDays = Math.Clamp(settings.GetInt("lookbackDays", 365), 1, 36500),
+                GoogleWindowDays = Math.Clamp(settings.GetInt("googleWindowDays", 92), 0, 36500),
                 MaxArticles = Math.Clamp(settings.GetInt("maxArticles", 60), 1, 100),
                 MaxClassifications = Math.Clamp(settings.GetInt("maxClassifications", 30), 0, 100),
                 ClassificationConcurrency = Math.Clamp(settings.GetInt("classificationConcurrency", 4), 1, 16),

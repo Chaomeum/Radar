@@ -8,7 +8,7 @@ public sealed class FoundryClassifierOptions
 {
     public const string SectionName = "Radar:Classification:Foundry";
 
-    /// <summary>Endpoint of the AI Services account, e.g. <c>https://usedpfvpfvaif01.cognitiveservices.azure.com/</c>.</summary>
+    /// <summary>Endpoint of the AI Services account, e.g. <c>https://account.cognitiveservices.azure.com/</c>.</summary>
     public string? Endpoint { get; set; }
 
     /// <summary>Name of the model deployment.</summary>

@@ -7,6 +7,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+### Cambiado
+
+- **Medios adversos: por defecto, el último año buscado por ventanas de fecha.** Antes AM pedía a Google Noticias una sola consulta sin fechas (unas 100 notas, casi todas recientes) y filtraba 10 años (`lookbackDays: 3650`) después. Ahora `lookbackDays` vale 365 y cada consulta de Google se repite por ventana de `googleWindowDays` días (92 por defecto, como mucho 12 ventanas) con `after:` y `before:`. Las notas que mencionan al sujeto se toman por turnos de cada ventana antes de aplicar `maxArticles` y `maxClassifications`, así que el tope cubre todo el año. Bing sigue igual. Google recibe unas 4 veces más consultas por sujeto; con muchos 429, activar `Radar:Sources:NewsThrottling:Enabled`. Migración nueva: pone `lookbackDays: 365` en AM solo si seguía en 3650, y `googleWindowDays: 92`. Para volver atrás sin desplegar: `PATCH /api/v1/admin/sources/AM` con `googleWindowDays: 0` y el `lookbackDays` deseado. El payload de AM agrega `settings.googleWindowDays` (opcional; sin cambio de `schemaVersion`).
+
 ### Corregido
 
 - **Portal: al cambiar el cliente activo ya no se queda abierto el detalle de una búsqueda del cliente anterior.** Antes la página se recargaba con el cliente nuevo y mostraba «La búsqueda no existe» con un código de soporte. Ahora el portal vuelve a la lista (`/busquedas`); las rutas sin `:id` se quedan donde están, y abrir el enlace de un cliente (`?cliente=`) no saca de la página. Una ruta se marca con `data: { onTenantSwitch: '/lista' }`. Si el detalle se abre por URL directa y la búsqueda no existe o es de otro cliente, se explica con un enlace de vuelta, sin código de soporte (la API sigue respondiendo 404, sin revelar si existe).

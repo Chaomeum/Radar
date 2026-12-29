@@ -894,12 +894,18 @@ significado.
    sujetos de Perú y `en-US` para todos.
    - Las empresas se buscan entre comillas y sin la forma societaria.
    - Las personas se buscan sin comillas, porque la prensa no siempre escribe los nombres en el mismo orden.
+   - **Por fechas.** Google Noticias devuelve como mucho unas 100 notas por consulta, casi todas recientes. Por eso cada
+     consulta de Google se repite por ventana de `googleWindowDays` días (92 por defecto; como mucho 12 ventanas) dentro de
+     `lookbackDays` (365 por defecto), con `after:` y `before:`. Para un año son 4 consultas por cada una de antes.
+     `googleWindowDays: 0` vuelve a una sola consulta sin fechas. Bing no admite un rango arbitrario: se pagina como antes
+     y se filtra por fecha al leer.
 2. **Lectura.** Descarga cada nota, hasta `maxArticles` y dentro de `lookbackDays`, y se queda solo con los fragmentos
-   que mencionan al sujeto.
+   que mencionan al sujeto. Las notas que lo mencionan se toman por turnos de cada ventana (la más reciente primero y
+   las sin fecha al final), para que el tope no se llene solo con las últimas semanas.
    - Si la nota no lo menciona, la descarta sin clasificarla (`subject_not_mentioned`).
    - Si la página no se puede descargar (muro de pago, anti-bot), usa el extracto del RSS.
-3. **Clasificación.** Clasifica cada nota con `IRiskClassifier`, hasta `maxClassifications`; el resto queda como
-   `classification_limit`.
+3. **Clasificación.** Clasifica cada nota con `IRiskClassifier`, hasta `maxClassifications`, en el mismo orden por
+   turnos de ventana; el resto queda como `classification_limit`.
 4. **Hallazgos.** Cada nota que trata del sujeto, es adversa y tiene `relevance` mayor o igual a `minRelevance` es un
    hecho; un hecho da un hallazgo por categoría, hasta `maxFindings` hechos. Un mismo hecho se cuenta una vez
    (ADR 0015): las notas con la misma URL canónica, o el mismo título normalizado con fechas a ±2 días, son un solo
@@ -980,7 +986,7 @@ significado.
 
    ```dotenv
    Radar__Classification__Foundry__Enabled=true
-   Radar__Classification__Foundry__Endpoint=https://usedpfvpfvaif01.cognitiveservices.azure.com/
+   Radar__Classification__Foundry__Endpoint=https://account.cognitiveservices.azure.com/
    Radar__Classification__Foundry__Deployment=radar
    ```
 
@@ -995,7 +1001,7 @@ Para medir `foundry-v1` contra el despliegue real, corre la evaluación con los 
 ```powershell
 $env:RADAR_FOUNDRY_EVAL = '1'
 $env:Radar__Classification__Foundry__Enabled = 'true'
-$env:Radar__Classification__Foundry__Endpoint = 'https://usedpfvpfvaif01.cognitiveservices.azure.com/'
+$env:Radar__Classification__Foundry__Endpoint = 'https://account.cognitiveservices.azure.com/'
 $env:Radar__Classification__Foundry__Deployment = 'radar'
 dotnet test tests/Radar.UnitTests --filter "FullyQualifiedName~FoundryEvalTests"
 ```

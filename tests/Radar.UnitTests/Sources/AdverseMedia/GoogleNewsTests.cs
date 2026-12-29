@@ -162,6 +162,52 @@ public sealed class GoogleNewsTests
         Assert.Equal(TimeSpan.FromSeconds(45), failure.RetryAfter);
     }
 
+    [Fact]
+    public async Task by_default_google_is_asked_for_each_quarter_of_the_last_year_and_bing_without_dates()
+    {
+        var searches = new System.Collections.Concurrent.ConcurrentBag<Uri>();
+        var handler = new StubHandler(request =>
+        {
+            searches.Add(request.RequestUri!);
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Feed(string.Empty), Encoding.UTF8, "application/xml") };
+        });
+
+        var result = await RunAsync(handler, WindowSettings(string.Empty), new ManualTimeProvider(Now));
+        var payload = JsonSerializer.Deserialize<AdverseMediaPayload>(result.Payload.GetRawText(), PayloadOptions)!;
+
+        var google = searches.Where(uri => uri.Host == "google.test").Select(uri => Uri.UnescapeDataString(uri.Query)).ToList();
+        Assert.Equal(8, google.Count);
+        Assert.Contains(google, q => q.Contains("q=\"Cosapi\" after:2026-10-03 before:2027-01-03&", StringComparison.Ordinal));
+        Assert.Contains(google, q => q.Contains("q=\"Cosapi\" site:gob.pe after:2026-01-02 ", StringComparison.Ordinal));
+        Assert.All(searches.Where(uri => uri.Host == "bing.test"), uri => Assert.DoesNotContain("after:", Uri.UnescapeDataString(uri.Query), StringComparison.Ordinal));
+        Assert.Equal(365, payload.Settings.LookbackDays);
+        Assert.Equal(92, payload.Settings.GoogleWindowDays);
+    }
+
+    [Fact]
+    public async Task the_cap_of_articles_keeps_news_from_every_window_instead_of_only_the_most_recent()
+    {
+        var recent = string.Concat(Enumerable.Range(1, 5).Select(i =>
+            $"<item><title>Cosapi gana contrato {i}</title><link>https://news.google.com/rss/articles/R{i}?oc=5</link><pubDate>Mon, 21 Dec 2026 0{i}:00:00 GMT</pubDate></item>"));
+        var old = "<item><title>Cosapi investigada por colusión</title><link>https://news.google.com/rss/articles/OLD?oc=5</link><pubDate>Sun, 15 Feb 2026 02:00:00 GMT</pubDate></item>";
+        var handler = new StubHandler(request => request.RequestUri!.AbsolutePath == "/rss/search"
+            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Feed(recent + old), Encoding.UTF8, "application/xml") }
+            : new HttpResponseMessage(HttpStatusCode.NotFound));
+
+        var result = await RunAsync(handler, WindowSettings("\"providers\":[\"google\"],\"maxArticles\":3,"), new ManualTimeProvider(Now));
+        var payload = JsonSerializer.Deserialize<AdverseMediaPayload>(result.Payload.GetRawText(), PayloadOptions)!;
+
+        Assert.Equal(3, payload.Articles.Count);
+        Assert.Contains(payload.Articles, article => article.Title.Contains("colusión", StringComparison.Ordinal));
+    }
+
+    private static readonly DateTimeOffset Now = new(2027, 1, 2, 12, 0, 0, TimeSpan.Zero);
+
+    private static string Feed(string items) => $"""<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>{items}</channel></rss>""";
+
+    private static string WindowSettings(string extra) =>
+        $$"""{{{extra}}"baseUrl":"https://bing.test","googleBaseUrl":"https://google.test","fullText":false,"editions":[{"country":"PE","market":"es-PE","language":"es"}]}""";
+
     private static readonly JsonSerializerOptions PayloadOptions = new(JsonSerializerOptions.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
 
     private static async Task<AdverseMediaPayload> SearchAsync(HttpStatusCode bingStatus, string bingBody, string? googleBody = null, int maxArticles = 60)
@@ -176,7 +222,16 @@ public sealed class GoogleNewsTests
         return JsonSerializer.Deserialize<AdverseMediaPayload>(result.Payload.GetRawText(), PayloadOptions)!;
     }
 
-    private static async Task<SourceScrapeResult> RunAsync(StubHandler handler, int maxArticles)
+    private static Task<SourceScrapeResult> RunAsync(StubHandler handler, int maxArticles) =>
+        RunAsync(
+            handler,
+            $$"""
+            {"baseUrl":"https://bing.test","googleBaseUrl":"https://google.test","fullText":false,"lookbackDays":36500,"googleWindowDays":0,"maxArticles":{{maxArticles}},
+             "editions":[{"country":"PE","market":"es-PE","language":"es"}]}
+            """,
+            TimeProvider.System);
+
+    private static async Task<SourceScrapeResult> RunAsync(StubHandler handler, string settingsJson, TimeProvider timeProvider)
     {
         var factory = new StubFactory(handler);
         var scraper = new AdverseMediaScraper(
@@ -184,13 +239,10 @@ public sealed class GoogleNewsTests
             new SafeWebFetcher(factory, NullLogger<SafeWebFetcher>.Instance),
             new TaxonomyRiskClassifier(),
             new GoogleNewsUrlResolver(NullLogger<GoogleNewsUrlResolver>.Instance),
-            TimeProvider.System,
+            timeProvider,
             NullLogger<AdverseMediaScraper>.Instance);
 
-        using var settings = JsonDocument.Parse($$"""
-            {"baseUrl":"https://bing.test","googleBaseUrl":"https://google.test","fullText":false,"lookbackDays":36500,"maxArticles":{{maxArticles}},
-             "editions":[{"country":"PE","market":"es-PE","language":"es"}]}
-            """);
+        using var settings = JsonDocument.Parse(settingsJson);
         return await scraper.SearchAsync(
             new SourceQuery
             {

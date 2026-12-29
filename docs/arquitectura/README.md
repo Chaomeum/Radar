@@ -16,9 +16,9 @@ se enlazan.
   AM, 72 h), que solo reutiliza resultados completos. El segundo pasa el resultado anterior a la fuente, que lo usa como
   entrada (ADR 0012): reutiliza enlaces resueltos y clasificaciones. Está programado, pero en el código sale apagado
   (`Radar:Reuse:PreviousResult:Mode = Off`). No se comparte nada entre clientes.
-- **Fechas en medios adversos.** No se piden por rango a Google ni a Bing. AM trae lo que responde el RSS y descarta las
-  notas publicadas antes de `lookbackDays` (por defecto 3 650 días). Las notas sin fecha pasan. La petición no tiene un
-  campo de periodo. El PR #137 (abierto desde el 2026-12-07) propone un periodo opcional.
+- **Fechas en medios adversos.** AM busca el último año (`lookbackDays`, 365 por defecto). A Google se le pide por
+  ventanas de 92 días con `after:`/`before:`; Bing no admite rango y se filtra al leer. Las notas sin fecha pasan. La
+  petición no tiene un campo de periodo. El PR #137 (abierto desde el 2026-12-07) propone un periodo opcional.
 - **Rendimiento.** Se aplicaron seis de los siete patrones del ADR 0011:
   - plazo desde el despacho;
   - prioridad interactiva/masiva y reparto justo por cliente;

@@ -169,29 +169,34 @@ flowchart TD
 
 ## 3. Filtro por fechas en medios adversos
 
-**Situación actual.** No se pide un rango de fechas a los proveedores.
+**Situación actual.** Google Noticias se consulta por ventanas de fecha; Bing, sin rango.
 
-1. AM busca el nombre en Google Noticias y Bing (RSS), en las ediciones que aplican al país, sin cláusula de fecha
-   (`AdverseMediaScraper.cs:73-84`).
-2. Junta y deduplica lo que llega y descarta lo publicado antes de `now - lookbackDays` (`AdverseMediaScraper.cs:91-94`).
-   - `lookbackDays` vale **3 650 días** (10 años) por defecto, en `settings` de la fuente (`AdverseMediaScraper.cs:19-21`).
-   - Las notas **sin fecha pasan** el filtro.
-3. La petición (`CreateScreeningRequest`) no tiene un campo de periodo: la ventana es la misma para todos los clientes.
+1. AM busca el nombre en Google Noticias y Bing (RSS), en las ediciones que aplican al país
+   (`AdverseMediaScraper.cs`, `NewsDateWindows.cs`).
+   - Cada consulta de Google se repite por ventana de `googleWindowDays` días (92 por defecto, como mucho 12) dentro de
+     `lookbackDays` (**365 días** por defecto), con `after:` y `before:`. Un año son 4 ventanas.
+   - Bing no admite un rango arbitrario: se pagina como antes.
+2. Junta y deduplica lo que llega y descarta lo publicado antes de `now - lookbackDays`. Las notas **sin fecha pasan**
+   el filtro.
+3. Las notas que mencionan al sujeto se toman por turnos de cada ventana (la más reciente primero, las sin fecha al
+   final) antes de `maxArticles` y `maxClassifications`. Así el tope cubre todo el año y no solo las últimas semanas.
+4. La petición (`CreateScreeningRequest`) no tiene un campo de periodo: la ventana es la misma para todos los clientes.
 
 Consecuencias:
 
-- Google devuelve como mucho unas 100 notas por consulta y sin paginar. Si el sujeto tiene mucha prensa reciente, las
-  notas antiguas no llegan, aunque estén dentro de la ventana.
-- La severidad de los criterios de la taxonomía cuenta 5 años hasta la fecha de la búsqueda. Una nota de hace 8 años
-  puede aparecer, pero pesa menos.
+- Google recibe unas 4 veces más consultas por sujeto (un sujeto de Perú pasa de 3 a 12: nombre y `site:gob.pe` en
+  `es-PE`, y nombre en `en-US`). Si aparecen 429, se activa
+  `Radar:Sources:NewsThrottling:Enabled`; `googleWindowDays: 0` vuelve a una sola consulta sin fechas.
+- La severidad de los criterios de la taxonomía cuenta 5 años hasta la fecha de la búsqueda. Con un año de ventana,
+  todo lo que llega está dentro de ese plazo.
 
 Opciones:
 
 | Opción | Qué hace | Estado |
 | --- | --- | --- |
 | Periodo opcional en la petición | Filtro de periodo de publicación solo para AM, por ventanas, con contrato aditivo | PR #137 abierto desde el 2026-12-07, sin rebase sobre `main` |
-| `after:` y `before:` en la consulta de Google | Pide solo lo reciente; Bing no admite un rango arbitrario | Fase 5 opcional del ADR 0012, solo si los 429 siguen |
-| Bajar `lookbackDays` por cliente | Cambia la ventana para todos | Configurable hoy en la fuente (`PATCH /admin/sources/AM`) |
+| `after:` y `before:` en la consulta de Google | Una consulta por ventana dentro de `lookbackDays` | Hecho; `googleWindowDays` en `settings` de la fuente |
+| Cambiar `lookbackDays` o `googleWindowDays` | Cambia la ventana para todos los clientes | Configurable en la fuente (`PATCH /admin/sources/AM`) |
 
 ## 4. Rendimiento: carriles, colas y prioridad
 
