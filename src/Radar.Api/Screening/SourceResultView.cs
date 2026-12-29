@@ -37,7 +37,7 @@ public sealed record SourceResultView(
                 return "PartialResult";
             }
 
-            if (Source == "AM" && Flag("limitReached"))
+            if (Source == NewsCoverage.SourceCode && NewsCoverage.IsLimited(result.Payload))
             {
                 return "ProcessingLimit";
             }

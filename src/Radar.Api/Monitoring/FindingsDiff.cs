@@ -1,4 +1,5 @@
 using Radar.Api.Domain.Monitoring;
+using Radar.Api.Domain.Screening;
 using Radar.Contracts;
 
 namespace Radar.Api.Monitoring;
@@ -7,7 +8,7 @@ namespace Radar.Api.Monitoring;
 public static class FindingsDiff
 {
     /// <summary>
-    /// A finding of the previous screening counts as resolved only when its source answered the new screening too, so a source that failed
+    /// Only complete, non-news responses can resolve a missing finding. A source that failed
     /// this time does not make every finding disappear. When the previous screening had no findings (of the sources that answered now)
     /// and the new one has some, the supplier has <see cref="SupplierChangeKind.NewFindings"/>.
     /// </summary>
@@ -23,7 +24,8 @@ public static class FindingsDiff
 
         var added = now.Where(pair => !before.ContainsKey(pair.Key)).Select(pair => pair.Value).ToList();
         var removed = before
-            .Where(pair => !now.ContainsKey(pair.Key) && current.PartialSources?.Contains(pair.Value.Source) != true)
+            .Where(pair => pair.Value.Source != NewsCoverage.SourceCode &&
+                !now.ContainsKey(pair.Key) && current.PartialSources?.Contains(pair.Value.Source) != true)
             .Select(pair => pair.Value)
             .ToList();
         var worse = now

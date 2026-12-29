@@ -153,30 +153,22 @@ public sealed class ScreeningReportBuilderTests
         var json = JsonSerializer.SerializeToElement(current, JsonSerializerOptions.Web);
         Assert.Equal(expectedReview, json.GetProperty("reviewCode").GetString());
         var model = ScreeningReportBuilder.Build(Screening(ScreeningOrigin.Automatic), Results(current), Results(previous), Now);
-        Assert.Equal(expectedReview is not null, model.RequiresReview);
-        if (expectedReview is null)
-        {
-            // T06: the report currently treats the shorter window as comparable.
-            Assert.Equal(1, model.Comparison!.ResolvedFindings);
-        }
-        else
-        {
-            Assert.Null(model.Comparison);
-        }
-
+        Assert.True(model.RequiresReview);
+        Assert.Null(model.Comparison);
+        Assert.Equal(ReportLabels.ReviewNote(expectedReview ?? "ChangedNewsWindow"), Assert.Single(model.Sources).ReviewNote);
         Assert.NotEmpty(ScreeningReportRenderer.Render(model));
     }
 
     [Fact]
-    public void t16_changing_only_the_representative_url_currently_changes_monitoring_but_not_the_report()
+    public void t16_changing_the_representative_url_does_not_resolve_news_in_either_output()
     {
         var before = Finding("Media", "High", "Same story") with { Url = "https://example.test/first" };
         var after = before with { Url = "https://example.test/second" };
         var model = ScreeningReportBuilder.Build(Screening(ScreeningOrigin.Automatic),
-            Results(Source("AM", 1, after)), Results(Source("AM", 1, before)), Now);
-        Assert.NotNull(model.Comparison);
-        Assert.Empty(model.Comparison.NewFindings);
-        Assert.Equal(0, model.Comparison.ResolvedFindings);
+            Results(News(365, after)), Results(News(365, before)), Now);
+        Assert.Equal(ReportLabels.ReviewNote("MissingNews"), Assert.Single(model.Sources).ReviewNote);
+        Assert.Null(model.Comparison);
+        Assert.True(model.RequiresReview);
 
         static FindingsSnapshot Snapshot(FindingView f)
         {
@@ -187,7 +179,64 @@ public sealed class ScreeningReportBuilderTests
 
         var diff = FindingsDiff.Compare(Snapshot(before), Snapshot(after));
         Assert.Equal(1, diff.NewCount);
-        Assert.Equal(1, diff.ResolvedCount);
+        Assert.Equal(0, diff.ResolvedCount);
+    }
+
+    [Theory]
+    [InlineData(365, 365, false, false)]
+    [InlineData(365, 365, true, true)]
+    [InlineData(3650, 365, false, true)]
+    [InlineData(365, 3650, false, true)]
+    [InlineData(null, 365, false, true)]
+    [InlineData(365, null, false, true)]
+    [InlineData(null, null, true, true)]
+    public void t16_news_comparison_needs_known_equal_windows_and_no_unexplained_loss(
+        int? oldDays, int? newDays, bool missing, bool review)
+    {
+        var known = Finding("Media", "High", "Known");
+        var added = Finding("Media", "Medium", "New");
+        var previous = Results(News(oldDays, known));
+        var current = Results(missing ? News(newDays, added) : News(newDays, known, added));
+        var model = ScreeningReportBuilder.Build(Screening(ScreeningOrigin.Automatic), current, previous, Now);
+        Assert.Equal(review, model.RequiresReview);
+        Assert.Equal(review, model.Comparison is null);
+        Assert.Contains(model.RelevantFindings, finding => finding.Description == "New");
+        if (!review)
+        {
+            Assert.Equal("New", Assert.Single(model.Comparison!.NewFindings).Description);
+            Assert.Equal(0, model.Comparison.ResolvedFindings);
+        }
+    }
+
+    [Theory]
+    [InlineData("beyondArticleLimit")]
+    [InlineData("beyondClassificationLimit")]
+    [InlineData("beyondFindingLimit")]
+    public void news_limit_counters_are_actionable_even_without_the_aggregate_flag(string counter)
+    {
+        var source = Source("AM", 0);
+        var payload = JsonSerializer.SerializeToElement(new Dictionary<string, int> { [counter] = 1 });
+        var limited = source with { Result = source.Result! with { Payload = payload } };
+        Assert.Equal("ProcessingLimit", limited.ReviewCode);
+    }
+
+    [Fact]
+    public void a_title_edit_at_the_same_url_and_date_is_not_a_new_news_finding()
+    {
+        var old = Finding("Media", "High", "Initial title") with { Url = "https://example.test/1" };
+        var edited = old with { Description = "Updated title" };
+        var model = ScreeningReportBuilder.Build(Screening(ScreeningOrigin.Automatic),
+            Results(News(365, edited)), Results(News(365, old)), Now);
+        Assert.NotNull(model.Comparison);
+        Assert.Empty(model.Comparison.NewFindings);
+        Assert.Equal(0, model.Comparison.ResolvedFindings);
+    }
+
+    private static SourceResultView News(int? days, params FindingView[] items)
+    {
+        var source = Source("AM", items.Length, items);
+        var payload = JsonSerializer.SerializeToElement(new { settings = new { lookbackDays = days } });
+        return source with { Result = source.Result! with { Payload = payload } };
     }
 
     private static ScreeningResponse Screening(ScreeningOrigin origin) =>

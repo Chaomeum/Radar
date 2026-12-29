@@ -86,11 +86,11 @@ public sealed class SourceCoverageTests
     }
 
     [Fact]
-    public void t09_absence_alone_currently_resolves_news_when_the_source_answered()
+    public void t09_absence_alone_does_not_resolve_news_when_the_source_answered()
     {
         var answered = new HashSet<string>(StringComparer.Ordinal) { "AM" };
         var previous = new FindingsSnapshot([new FindingFact("AM", "story", FindingTypes.AdverseMedia, Company, Severities.High)], answered);
-        Assert.Equal(1, FindingsDiff.Compare(previous, new FindingsSnapshot([], answered)).ResolvedCount);
+        Assert.Equal(0, FindingsDiff.Compare(previous, new FindingsSnapshot([], answered)).ResolvedCount);
         Assert.Equal(0, FindingsDiff.Compare(previous, new FindingsSnapshot([], answered, answered)).ResolvedCount);
     }
 

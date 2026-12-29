@@ -1,4 +1,5 @@
 using Radar.Api.Domain.Screening;
+using Radar.Api.Monitoring;
 using Radar.Api.Screening;
 using Radar.Contracts;
 
@@ -17,7 +18,11 @@ public static class ScreeningReportBuilder
         ArgumentNullException.ThrowIfNull(results);
         var subject = results.Subjects.FirstOrDefault() ?? throw new InvalidOperationException($"The screening {screening.Id} has no subject.");
 
-        var sections = subject.Sources.Select(Section).ToList();
+        var priorNews = screening.Origin == ScreeningOrigin.Automatic
+            ? previous?.Subjects.FirstOrDefault()?.Sources.FirstOrDefault(s => s.Source == NewsCoverage.SourceCode)?.Result
+            : null;
+        var sections = subject.Sources.Select(source => Section(source, priorNews)).ToList();
+
         var all = sections.SelectMany(section => section.Findings).ToList();
         var relevant = all
             .Where(finding => Severities.Rank(finding.Severity) >= 2)
@@ -34,16 +39,17 @@ public static class ScreeningReportBuilder
             before.Sources.All(source => source.ReviewCode is null) &&
             before.Sources.Select(source => source.Source).ToHashSet(StringComparer.Ordinal).SetEquals(sections.Select(section => section.Code)))
         {
-            var earlier = before.Sources.Select(Section).ToList();
-            var earlierKeys = earlier.SelectMany(section => section.Findings).Select(Key).ToHashSet(StringComparer.Ordinal);
-            var currentKeys = all.Select(Key).ToHashSet(StringComparer.Ordinal);
+            var earlier = before.Sources.Select(source => Section(source, null)).ToList();
+            var earlierKeys = Keyed(earlier).Select(item => item.Key).ToHashSet();
+            var current = Keyed(sections).ToList();
+            var currentKeys = current.Select(item => item.Key).ToHashSet();
             comparison = new ReportComparison(
                 previous.RequestedAt,
                 before.RiskLevel,
                 subject.RiskLevel,
                 earlier.Sum(section => section.MatchCount),
                 matches,
-                [.. all.Where(finding => !earlierKeys.Contains(Key(finding)))],
+                [.. current.Where(item => !earlierKeys.Contains(item.Key)).Select(item => item.Finding)],
                 earlierKeys.Count(key => !currentKeys.Contains(key)));
         }
 
@@ -67,11 +73,45 @@ public static class ScreeningReportBuilder
             comparison);
     }
 
-    private static string Key(ReportFinding finding) =>
-        $"{finding.SourceName}|{finding.FindingType}|{finding.MatchedName}|{finding.MatchedDocument}|{finding.Description}";
+    private static string? NewsReview(ResultView previous, ResultView current)
+    {
+        if (NewsCoverage.LookbackDays(previous.Payload) is not { } before ||
+            NewsCoverage.LookbackDays(current.Payload) is not { } after)
+        {
+            return "UnknownNewsWindow";
+        }
 
-    private static ReportSourceSection Section(SourceResultView source) =>
-        new(
+        if (before != after)
+        {
+            return "ChangedNewsWindow";
+        }
+
+        static string Key(FindingView f) => FindingFingerprint.Compute(NewsCoverage.SourceCode, f.FindingType,
+            f.MatchedName, f.MatchedDocument, f.EventDate, f.Url, f.Description);
+
+        return previous.Findings.Select(Key).Except(current.Findings.Select(Key), StringComparer.Ordinal).Any()
+            ? "MissingNews"
+            : null;
+    }
+
+    private static IEnumerable<(string Key, ReportFinding Finding)> Keyed(IEnumerable<ReportSourceSection> sections) =>
+        sections.SelectMany(section => section.Findings.Select(f => (Key(section.Code, f), f)));
+
+    private static string Key(string code, ReportFinding finding) =>
+        code == NewsCoverage.SourceCode
+            ? FindingFingerprint.Compute(code, finding.FindingType, finding.MatchedName, finding.MatchedDocument,
+                finding.EventDate, finding.Url, finding.Description)
+            : $"{finding.SourceName}|{finding.FindingType}|{finding.MatchedName}|{finding.MatchedDocument}|{finding.Description}";
+
+    private static ReportSourceSection Section(SourceResultView source, ResultView? priorNews)
+    {
+        var review = source.ReviewCode;
+        if (review is null && source.Source == NewsCoverage.SourceCode && priorNews is not null && source.Result is { } current)
+        {
+            review = NewsReview(priorNews, current);
+        }
+
+        return new ReportSourceSection(
             source.Source,
             source.SourceName,
             source.Category,
@@ -89,5 +129,6 @@ public static class ScreeningReportBuilder
                     finding.MatchedDocument,
                     finding.EventDate,
                     finding.Url))],
-            ReportLabels.ReviewNote(source.ReviewCode));
+            ReportLabels.ReviewNote(review));
+    }
 }

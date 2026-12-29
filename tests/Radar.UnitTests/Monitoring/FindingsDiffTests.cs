@@ -62,6 +62,20 @@ public sealed class FindingsDiffTests
     }
 
     [Fact]
+    public void missing_news_does_not_hide_new_or_worse_news_or_a_resolution_in_another_source()
+    {
+        var answered = new HashSet<string> { "AM", "OFAC" };
+        var previous = Snapshot(answered, Fact("missing", "High", "AM"), Fact("raised", "Low", "AM"), Fact("removed", "High"));
+        var current = Snapshot(answered, Fact("new", "Medium", "AM"), Fact("raised", "High", "AM"));
+        var diff = FindingsDiff.Compare(previous, current);
+
+        Assert.Equal(1, diff.NewCount);
+        Assert.Equal(1, diff.SeverityIncreasedCount);
+        Assert.Equal(1, diff.ResolvedCount);
+        Assert.Equal("OFAC", Assert.Single(diff.Changes, change => change.Change == FindingChangeKind.Resolved).Source);
+    }
+
+    [Fact]
     public void a_finding_that_disappears_is_resolved()
     {
         var result = FindingsDiff.Compare(Snapshot(null, Fact("a", "High")), Snapshot());

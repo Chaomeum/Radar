@@ -51,13 +51,11 @@ public sealed partial class GoogleNewsTests
         Assert.NotEqual(before.Url, after.Url);
         var diff = Compare(previous, current);
         Assert.Equal(1, diff.NewCount);
-        Assert.Equal(1, diff.ResolvedCount);
+        Assert.Equal(0, diff.ResolvedCount);
     }
 
-    // MOT-03: these characterization tests record observed false closures. Change the
-    // resolution expectations when monitoring can compare coverage across searches.
     [Fact]
-    public async Task t06_shortening_the_lookback_currently_resolves_an_unchanged_three_year_old_story()
+    public async Task t06_shortening_the_lookback_does_not_resolve_an_unchanged_three_year_old_story()
     {
         var story = Story(1, Now.AddYears(-3));
         var previous = await SearchBingAsync(story, 3650);
@@ -67,14 +65,14 @@ public sealed partial class GoogleNewsTests
         Assert.Empty(current.Findings);
         Assert.False(current.IsPartial);
         Assert.False(Details(current).LimitReached);
-        Assert.Equal(1, Compare(previous, current).ResolvedCount);
+        Assert.Equal(0, Compare(previous, current).ResolvedCount);
     }
 
     [Theory]
     [InlineData(60, 100, 100, 1, 0, 0)]
     [InlineData(100, 30, 100, 0, 1, 0)]
     [InlineData(100, 100, 20, 0, 0, 1)]
-    public async Task t07_one_extra_story_currently_resolves_the_displaced_story_at_each_cap(
+    public async Task t07_one_extra_story_does_not_resolve_the_displaced_story_at_each_cap(
         int articles, int classifications, int findings, int beyondArticles, int beyondClassifications, int beyondFindings)
     {
         var limit = Math.Min(articles, Math.Min(classifications, findings));
@@ -92,7 +90,7 @@ public sealed partial class GoogleNewsTests
         Assert.False(current.IsPartial);
         var diff = Compare(previous, current);
         Assert.Equal(1, diff.NewCount);
-        Assert.Equal(1, diff.ResolvedCount);
+        Assert.Equal(0, diff.ResolvedCount);
     }
 
     [Fact]
