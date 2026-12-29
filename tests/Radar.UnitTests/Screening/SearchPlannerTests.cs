@@ -124,5 +124,65 @@ public sealed class SearchPlannerTests
         Assert.Equal(candidates.Length, plan.Count + excluded.Count);
     }
 
+    [Fact]
+    public void t02_a_us_source_is_excluded_for_a_peruvian_company_even_with_a_cached_result()
+    {
+        var us = new Source
+        {
+            Id = Guid.NewGuid(),
+            Code = "FINRA",
+            Name = "FINRA",
+            Description = "Test",
+            Category = "Regulatory",
+            Country = "US",
+            SubjectTypes = "Person,Company",
+            CacheTtlHours = 24,
+        };
+        Source[] candidates = [CatalogSources.Ofac(), us];
+        var cached = new Dictionary<Guid, Guid> { [us.Id] = Guid.NewGuid() };
+
+        var plan = SearchPlanner.Plan(SubjectType.Company, "PE", null, candidates, cached);
+        var exclusions = SearchPlanner.NotApplicable(SubjectType.Company, "PE", candidates);
+
+        Assert.Equal("OFAC", Assert.Single(plan).Source.Code);
+        Assert.Equal(new NotApplicableSource("FINRA", NotApplicableReasons.CountryMismatch), Assert.Single(exclusions));
+        var domestic = SearchPlanner.Plan(SubjectType.Company, "US", null, candidates, cached);
+        Assert.Equal(cached[us.Id], Assert.Single(domestic, s => s.Source.Code == "FINRA").CachedResultId);
+    }
+
+    [Theory]
+    [InlineData(null, SearchErrorCodes.MissingTaxId)]
+    [InlineData("123", SearchErrorCodes.InvalidTaxId)]
+    public void t03_document_validation_precedes_cache_reuse(string? taxId, string expected)
+    {
+        var source = CatalogSources.Sunat();
+        var cache = new Dictionary<Guid, Guid> { [source.Id] = Guid.NewGuid() };
+        var plan = SearchPlanner.Plan(SubjectType.Company, "PE", taxId, [source, CatalogSources.Ofac()], cache);
+
+        var skipped = Assert.Single(plan, s => s.Source.Code == "SUNAT");
+        Assert.Equal(SearchStatus.Skipped, skipped.Status);
+        Assert.Equal(expected, skipped.ErrorCode);
+        Assert.Null(skipped.CachedResultId);
+        Assert.Equal(SearchStatus.Pending, Assert.Single(plan, s => s.Source.Code == "OFAC").Status);
+    }
+
+    [Fact]
+    public void t05_planner_reuses_the_supplied_result_id_across_different_news_windows()
+    {
+        var source = CatalogSources.Am();
+        source.CacheTtlHours = 72;
+        var cache = new Dictionary<Guid, Guid> { [source.Id] = Guid.NewGuid() };
+        source.Settings = """{"lookbackDays":3650}""";
+        var first = Assert.Single(SearchPlanner.Plan(SubjectType.Company, "PE", null, [source], cache));
+        source.Settings = """{"lookbackDays":365}""";
+        var next = Assert.Single(SearchPlanner.Plan(SubjectType.Company, "PE", null, [source], cache));
+
+        Assert.Equal(cache[source.Id], first.CachedResultId);
+        Assert.Equal(first.CachedResultId, next.CachedResultId);
+        Assert.Equal(SearchStatus.Completed, next.Status);
+        var fresh = Assert.Single(SearchPlanner.Plan(SubjectType.Company, "PE", null, [source], NoCache));
+        Assert.Equal(SearchStatus.Pending, fresh.Status);
+    }
+
     private static List<Source> Sorted(IEnumerable<Source> sources) => [.. sources.OrderBy(source => source.Code, StringComparer.Ordinal)];
 }

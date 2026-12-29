@@ -70,6 +70,32 @@ public sealed class PreviousResultAttachmentTests(RadarFixture fixture)
         Assert.Equal(ReuseMode.Shadow, (await PreviousAsync(second, Am))?.Mode);
     }
 
+    // Characterize a still-valid AM result from before the one-year migration.
+    // Only the test tenant's synthetic result changes. The shared catalog stays untouched.
+    [Fact]
+    public async Task t05_a_cached_ten_year_result_is_currently_reused_under_the_one_year_catalog_until_refresh()
+    {
+        var caller = await SeedAsync("prev-window");
+        var first = await ScreenAsync(fixture.Factory, caller);
+        var original = await CompleteAsync(first, "historical");
+        Assert.Equal(365, await fixture.ScalarAsync<int>(
+            "SELECT CAST(JSON_VALUE(settings, '$.lookbackDays') AS int) FROM radar.sources WHERE code = N'AM'"));
+        await ExecuteAsync(
+            """UPDATE radar.source_results SET payload = N'{"settings":{"lookbackDays":3650}}' WHERE id = @id""",
+            original);
+
+        var second = await ScreenAsync(fixture.Factory, caller);
+        var cached = await AmSearchAsync(second);
+        Assert.Equal(original, cached.ResultId);
+        Assert.True(await fixture.ScalarAsync<bool>(
+            "SELECT from_cache FROM radar.source_searches WHERE id = @id", ("@id", cached.SearchId)));
+        Assert.False(await HasSearchAsync(second, Am));
+
+        var forced = await ScreenAsync(fixture.Factory, caller, refresh: true);
+        Assert.NotEqual(original, (await AmSearchAsync(forced)).ResultId);
+        Assert.True(await HasSearchAsync(forced, Am));
+    }
+
     [Fact]
     public async Task a_manual_refresh_attaches_nothing()
     {
