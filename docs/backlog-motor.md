@@ -2,7 +2,7 @@
 
 **Objetivo.** Poder justificar qué se consultó, a quién corresponde la evidencia, cómo se clasificó y qué limitaciones tuvo cada investigación. La prioridad es la fiabilidad del motor. Los ajustes visuales se limitan a reflejar estos cambios.
 
-**Próxima sesión.** Continuar T12 y T14 con rectificaciones, absoluciones y denunciante. Revisar [apariciones y publicaciones](qa/mot-05-apariciones.md) y acordar retención con Legal antes del despliegue. Siguen pendientes T05 en SQL, T16 y la versión de QA.
+**Próxima sesión.** Retomar T09 con bajas oficiales y ausencias en monitoreo. Validar [T12 y T14](qa/mot-04-contexto.md) con casos etiquetados. Siguen pendientes T05 en SQL, T16, la versión de QA y la revisión de retención con Legal.
 
 - [Tablero](#tablero) · [Pruebas](#pruebas) · [Medición](#medición) · [Bitácora](#bitácora)
 - [Matriz de 70 requisitos y controles por fuente](motor-fuentes.md) · [Arquitectura de búsqueda](arquitectura/busqueda.md)
@@ -26,8 +26,8 @@ P0 protege la validez de las conclusiones. P1 cubre identidad, evidencia y valid
 | MOT-01 · P0 | Pruebas reproducibles | 00 para cerrar | T01–T16 | En curso | [Identidad y reporte](qa/mot-01-identidad.md) · [Medios](qa/mot-01-medios.md) y [cobertura](qa/mot-01-cobertura.md) |
 | MOT-02 · P0 | Cobertura por fuente | 01 | T02–T05, T16 | En curso | [768e4f5](qa/mot-02-cobertura.md) y [1e13de0](qa/mot-02-cache.md) |
 | MOT-03 · P0 | Comparabilidad en monitoreo | 02 | T06–T09, T16 | En curso | [768e4f5](qa/mot-02-cobertura.md) |
-| MOT-04 · P1 | Identidad y riesgo | 01 | T10, T11, T14 | Pendiente | — |
-| MOT-05 · P1 | Publicaciones y acontecimientos | 02 y retención | T01, T07, T12, T13 | En curso | [d302372](qa/mot-05-apariciones.md) |
+| MOT-04 · P1 | Identidad y riesgo | 01 | T10, T11, T14 | En curso | [c91bd91](qa/mot-04-contexto.md) |
+| MOT-05 · P1 | Publicaciones y acontecimientos | 02 y retención | T01, T07, T12, T13 | En curso | [d302372](qa/mot-05-apariciones.md) y [c91bd91](qa/mot-04-contexto.md) |
 | MOT-06 · P1 | Piloto de siete fuentes | 03, 04, 05 | T01–T16 | Pendiente | — |
 | MOT-07 · P1 | Extensión a 70 requisitos | 06 para extender | Matriz 01–70 | Pendiente | — |
 | MOT-08 · P2 | Evaluar Foundry | 01, 05 y autorización | T14 y muestra revisada | Pendiente | — |
@@ -123,9 +123,9 @@ Los ID T01–T16 corresponden a la hoja «Pruebas motor» del plan inicial. Las 
 | T09 · P0 | Comparar una sanción con baja oficial fechada con una noticia que simplemente ya no aparece. | Distinguir levantamiento acreditado de ausencia en consulta posterior. Mostrar motivo y fecha. | Monitoreo y reportes | AM corregido, baja pendiente | [768e4f5](qa/mot-02-cobertura.md) |
 | T10 · P1 | Usar ficha sintética OFAC con alias y buscar después una empresa homónima de la persona. | Detectar alias en el caso compatible. Para la empresa mostrar advertencia sin cambiar el riesgo. | OfacScraper | Pasa aislada | [b6bedce](qa/mot-01-identidad.md) |
 | T11 · P1 | Probar coincidencia por nombre y tipo en Banco Mundial con RUC aportado únicamente por el usuario. | No indicar que la fuente confirmó el RUC. Documentar nivel de identidad sustentado. | WBDEBARRED | Pasa conector | [b6bedce](qa/mot-01-identidad.md) |
-| T12 · P1 | Recuperar siete apariciones de cinco publicaciones sobre un hecho. Incluir URL repetida, títulos idénticos y una rectificación. | Conservar procedencia de las siete, acceso a las cinco y una agrupación revisable. Mostrar la rectificación sin incremento por repetición. | Noticias y reporte | Réplicas pasan, rectificación pendiente | [d302372](qa/mot-05-apariciones.md) |
+| T12 · P1 | Recuperar siete apariciones de cinco publicaciones sobre un hecho. Incluir URL repetida, títulos idénticos y una rectificación. | Conservar procedencia de las siete, acceso a las cinco y una agrupación revisable. Mostrar la rectificación sin incremento por repetición. | Noticias y reporte | Casos aislados pasan, falta QA | [c91bd91](qa/mot-04-contexto.md) |
 | T13 · P1 | Dos artículos con mismo título y fechas cercanas sobre empresas distintas. | Evitar pérdida de una publicación o atribución cruzada. Conservar ambas referencias. | NewsDeduplicator y FactGroups | Pasa aislada, falta QA | [d302372](qa/mot-05-apariciones.md) |
-| T14 · P1 | Clasificar denunciante, víctima, investigado, condenado y absuelto con la misma palabra sensible. | Justificar rol y estado procesal. No atribuir delito por mera mención. Remitir ambigüedad a revisión. | Clasificación y RiskLevels | Falla en dos roles | [b6bedce](qa/mot-01-identidad.md) |
+| T14 · P1 | Clasificar denunciante, víctima, investigado, condenado y absuelto con la misma palabra sensible. | Justificar rol y estado procesal. No atribuir delito por mera mención. Remitir ambigüedad a revisión. | Clasificación y RiskLevels | Casos aislados pasan, falta QA | [c91bd91](qa/mot-04-contexto.md) |
 | T15 · P1 | Comparar un registro ONU vigente y un homónimo incompatible. Consultar GAFI con país incluido y excluido. Probar SUNAT con RUC válido e inválido. | Verificar alias y referencia ONU, separar riesgo territorial de sanción individual y verificar condición SUNAT sin confundir documento inválido con resultado vacío. | ONU, GAFI y SUNAT | Parcial, revisar GAFI | [b6bedce](qa/mot-01-identidad.md) |
 | T16 · P0 | Contrastar respuesta API, detalle, reporte y comparación histórica de los casos 04, 06, 07 y 08. | Mismos estados, motivos y totales explicables en todas las salidas. Conservar evidencia de ejecución y versiones. | Prueba de integración | Parcial, falta QA | [768e4f5](qa/mot-02-cobertura.md) |
 
@@ -154,5 +154,6 @@ Actualizar el tablero y los casos afectados al cerrar cada sesión. Usar Pendien
 | 2026-12-29 · MOT-02/03 | `fix/source-coverage` · `768e4f5` | [135 pruebas .NET y 33 del portal](qa/mot-02-cobertura.md). Cero cierres por ausencia de noticias en los controles. | Desarrollo continúa T05 y T16. QA pendiente. |
 | 2026-12-29 · MOT-02 | `fix/source-coverage` · `1e13de0` | [147 pruebas .NET aisladas](qa/mot-02-cache.md). AM vuelve a consultar si la cobertura es incompatible. | Validar T05 en SQL y T16 en QA. Desarrollo continúa T12 y T13. |
 | 2026-12-29 · MOT-05 | `fix/source-coverage` · `d302372` | [148 pruebas .NET aisladas](qa/mot-05-apariciones.md). Siete apariciones, cinco publicaciones, un hecho. | Desarrollo continúa T12 y T14. Legal revisa retención. |
+| 2026-12-30 · MOT-04/05 | `fix/source-coverage` · `c91bd91` | [206 pruebas aisladas .NET y 34 de detalle](qa/mot-04-contexto.md). Denunciante y absolución pasan a revisión. | QA valida casos reales. Cuatro fallos previos de accesibilidad en notificaciones. Desarrollo continúa T09. |
 
 En cada nueva fila incluir fecha, ID, rama, commit o PR, pruebas ejecutadas y resultado, bloqueo, responsable propuesto y siguiente paso. Para trasladar cambios al repositorio corporativo registrar el parche o commit equivalente y verificar la base de destino. La actualización de `main` puede iniciar QA.
