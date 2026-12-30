@@ -59,6 +59,8 @@ public sealed record AdverseMediaArticlePayload
     /// </summary>
     public string? ClassificationKey { get; init; }
 
+    public string? ContextReviewReason { get; init; }
+
     /// <summary>Whether the article became a finding.</summary>
     public required bool IsFinding { get; init; }
 }

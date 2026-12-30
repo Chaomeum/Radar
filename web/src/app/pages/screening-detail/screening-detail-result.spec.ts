@@ -101,6 +101,7 @@ describe('ScreeningDetailPage · resultado de la búsqueda', () => {
 
   it.each([
     ['VerifySubjectType', 'Verifica el tipo de sujeto'],
+    ['VerifyNewsContext', 'Revisa el rol del tercero'],
     ['ProcessingLimit', 'límite de procesamiento'],
     ['MissingSeverity', 'sin severidad determinada'],
     ['PartialResult', 'respondió parcialmente'],

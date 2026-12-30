@@ -29,6 +29,7 @@ public sealed class ScreeningReportBuilderTests
 
     [Theory]
     [InlineData("OFAC", "otherTypeNameMatch", "VerifySubjectType")]
+    [InlineData("AM", "requiresContextReview", "VerifyNewsContext")]
     [InlineData("AM", "limitReached", "ProcessingLimit")]
     public void a_warning_changes_neither_risk_nor_count(string code, string flag, string expected)
     {

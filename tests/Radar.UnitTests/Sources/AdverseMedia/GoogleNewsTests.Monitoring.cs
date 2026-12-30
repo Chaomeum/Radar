@@ -190,7 +190,7 @@ public sealed partial class GoogleNewsTests
     }
 
     [Fact]
-    public async Task t12_a_correction_reporting_acquittal_currently_adds_a_second_adverse_finding()
+    public async Task t12_acquittal_is_visible_for_review_without_erasing_or_adding_a_finding()
     {
         var original = Story(1, Now.AddDays(-2));
         var correction = Story(2, Now)
@@ -198,8 +198,16 @@ public sealed partial class GoogleNewsTests
             .Replace("fue condenada", "fue absuelta", StringComparison.Ordinal);
         var result = await SearchBingAsync(original + correction, 365);
         Assert.Equal(2, Details(result).Articles.Count);
-        Assert.Equal(2, result.Findings.Count);
-        Assert.Contains(result.Findings, f => f.Description.Contains("absuelta", StringComparison.Ordinal) && f.Severity == Severities.Low);
+        var finding = Assert.Single(result.Findings);
+        Assert.Equal(Severities.High, finding.Severity);
+        Assert.EndsWith("/1", finding.Url, StringComparison.Ordinal);
+        var payload = Details(result);
+        Assert.True(payload.RequiresContextReview);
+        var update = Assert.Single(payload.Articles, article => article.ContextReviewReason == "Acquittal");
+        Assert.False(update.IsFinding);
+        Assert.Null(update.ClassificationKey);
+        Assert.Contains("absolución", update.Classification!.Summary, StringComparison.Ordinal);
+        Assert.Empty(Compare(await SearchBingAsync(original, 365), result).Changes);
     }
 
     [Fact]
@@ -222,13 +230,14 @@ public sealed partial class GoogleNewsTests
     }
 
     [Theory]
-    [InlineData("denuncia", Involvements.Accused, Severities.High)]
+    [InlineData("denuncia", Involvements.Mentioned, null)]
+    [InlineData("fue denunciada por", Involvements.Accused, Severities.High)]
     [InlineData("es víctima de", Involvements.Victim, null)]
     [InlineData("es investigada por", Involvements.Investigated, Severities.High)]
     [InlineData("es acusada de", Involvements.Accused, Severities.High)]
     [InlineData("fue condenada por", Involvements.Sentenced, Severities.High)]
-    [InlineData("fue absuelta de", Involvements.Mentioned, Severities.Low)]
-    public async Task t14_current_role_and_severity_for_the_same_risk_term(string verb, string involvement, string? severity)
+    [InlineData("fue absuelta de", Involvements.Mentioned, null)]
+    public async Task t14_role_and_severity_for_the_same_risk_term(string verb, string involvement, string? severity)
     {
         var story = Story(1, Now).Replace("fue condenada por", verb, StringComparison.Ordinal);
         var result = await SearchBingAsync(story, 365);
@@ -243,6 +252,56 @@ public sealed partial class GoogleNewsTests
         {
             Assert.Equal(severity, Assert.Single(result.Findings).Severity);
         }
+    }
+
+    [Theory]
+    [InlineData("denunció", "Complainant")]
+    [InlineData("presentó una denuncia por", "Complainant")]
+    [InlineData("fue absuelto de", "Acquittal")]
+    [InlineData("no fue absuelta de", "ConflictingOrNegated")]
+    [InlineData("no fue condenada por", "ConflictingOrNegated")]
+    [InlineData("participa en charla sobre", "MentionOnly")]
+    public async Task t14_uncertain_context_requests_review_without_assigning_criminal_conduct(string verb, string reason)
+    {
+        var story = Story(1, Now).Replace("fue condenada por", verb, StringComparison.Ordinal);
+        var result = await SearchBingAsync(story, 365);
+        var article = Assert.Single(Details(result).Articles);
+        Assert.Equal(reason, article.ContextReviewReason);
+        Assert.True(result.Payload.GetProperty("requiresContextReview").GetBoolean());
+        Assert.False(article.Classification!.IsAdverse);
+        Assert.Empty(article.Classification.Categories);
+        Assert.Empty(result.Findings);
+        Assert.DoesNotContain("No adverse media", result.Summary, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("El tribunal absolvió a", "Acquittal")]
+    [InlineData("El tribunal no absolvió a", "ConflictingOrNegated")]
+    public async Task t14_subject_named_after_the_verb_requires_review(string prefix, string reason)
+    {
+        var item = Story(1, Now).Replace($"{SyntheticCompany} fue condenada por", $"{prefix} {SyntheticCompany} de", StringComparison.Ordinal);
+        var result = await SearchBingAsync(item, 365);
+        Assert.Empty(result.Findings);
+        Assert.Equal(reason, Assert.Single(Details(result).Articles).ContextReviewReason);
+    }
+
+    [Fact]
+    public async Task t14_conflicting_headline_and_excerpt_need_review_even_with_a_strong_keyword()
+    {
+        var item = Story(1, Now).Replace("</title>", $"</title><description>{SyntheticCompany} fue absuelta de narcotráfico</description>", StringComparison.Ordinal);
+        var result = await SearchBingAsync(item, 365);
+        Assert.Empty(result.Findings);
+        Assert.Equal("ConflictingOrNegated", Assert.Single(Details(result).Articles).ContextReviewReason);
+        Assert.Contains("señales de roles distintos", WebUtility.HtmlDecode(Encoding.UTF8.GetString(Assert.Single(result.Evidences).Content)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task t14_acquittal_of_another_company_does_not_cancel_an_explicit_conviction()
+    {
+        var item = Story(1, Now).Replace("</title>", " y Otraempresa fue absuelta</title>", StringComparison.Ordinal);
+        var result = await SearchBingAsync(item, 365);
+        Assert.Equal(Severities.High, Assert.Single(result.Findings).Severity);
+        Assert.False(Details(result).RequiresContextReview);
     }
 
     private static Task<SourceScrapeResult> SearchBingAsync(string items, int days, int articles = 60, int classifications = 30, int findings = 20)

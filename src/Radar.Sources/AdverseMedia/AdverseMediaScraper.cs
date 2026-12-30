@@ -383,15 +383,32 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
         };
         article.ClassificationKey = ClassificationKey.Compute(request, classifier.Version);
 
+        RiskClassification result;
         try
         {
-            return await classifier.ClassifyAsync(request, cancellationToken);
+            result = await classifier.ClassifyAsync(request, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             LogClassifierFailed(_logger, _classifier.Version, exception);
-            return TaxonomyRiskClassifier.Classify(request, ClassifierError);
+            result = TaxonomyRiskClassifier.Classify(request, ClassifierError);
         }
+
+        article.ContextReviewReason = NewsContext.ReviewReason(request, result);
+        if (article.ContextReviewReason is not { } reason)
+        {
+            return result;
+        }
+
+        // A contextual decision must not be replayed as raw classifier output.
+        article.ClassificationKey = null;
+        return result with
+        {
+            Involvement = Involvements.Mentioned,
+            IsAdverse = false,
+            Categories = [.. result.Categories.Where(category => category.Code == AdverseFacts.GovernmentLinkCategory)],
+            Summary = NewsContext.Explain(reason),
+        };
     }
 
     private async Task<FetchedEdition> FetchEditionAsync(HttpClient client, int editionNumber, string provider, NewsEdition edition, Options options, string searchQuery, CancellationToken cancellationToken)
@@ -461,6 +478,7 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
         Snippets = article.Snippets,
         Classification = article.Classification is null ? null : AdverseMediaClassificationPayload.From(article.Classification),
         ClassificationKey = article.Classification is null ? null : article.ClassificationKey,
+        ContextReviewReason = article.ContextReviewReason,
         IsFinding = article.IsFinding,
     };
 
@@ -528,6 +546,11 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
         }
 
         var reviewed = payload.ArticlesFound == 1 ? "1 article reviewed" : $"{payload.ArticlesFound} articles reviewed";
+        if (adverse.Count == 0 && payload.RequiresContextReview)
+        {
+            return $"{reviewed}. Review the subject’s role and case status before drawing conclusions.";
+        }
+
         if (adverse.Count == 0)
         {
             return $"No adverse media about '{name}': {reviewed}, none classified as adverse ({payload.Classifier}).";
@@ -580,6 +603,7 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
         public IReadOnlyList<string> Snippets { get; set; } = [];
         public RiskClassification? Classification { get; set; }
         public string? ClassificationKey { get; set; }
+        public string? ContextReviewReason { get; set; }
         public bool IsFinding { get; set; }
     }
 

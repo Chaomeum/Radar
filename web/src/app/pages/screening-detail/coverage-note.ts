@@ -8,6 +8,8 @@ function reviewNote(outcome: SourceOutcome | null): string | null {
   switch (outcome.reviewCode) {
     case 'VerifySubjectType':
       return 'Verifica el tipo de sujeto. El nombre figura en otra categoría de OFAC. La identidad no está confirmada.';
+    case 'VerifyNewsContext':
+      return 'Revisa el rol del tercero y el estado del caso en la evidencia de noticias.';
     case 'ProcessingLimit':
       return 'Se alcanzó un límite de procesamiento de noticias.';
     case 'MissingSeverity':

@@ -42,6 +42,11 @@ public sealed record SourceResultView(
                 return "ProcessingLimit";
             }
 
+            if (Source == NewsCoverage.SourceCode && Flag("requiresContextReview"))
+            {
+                return "VerifyNewsContext";
+            }
+
             return ((result.HasMatches || result.MatchCount > 0) && result.Findings.Count == 0) ||
                 result.Findings.Any(finding => Severities.Rank(finding.Severity) == 0)
                 ? "MissingSeverity" : null;

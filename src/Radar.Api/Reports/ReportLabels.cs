@@ -11,6 +11,7 @@ public static class ReportLabels
     {
         "VerifySubjectType" => "Verifica el tipo de sujeto. El nombre figura en otra categoría de OFAC. La identidad no está confirmada.",
         "PartialResult" => "La fuente respondió parcialmente.",
+        "VerifyNewsContext" => "Revisa el rol del tercero y el estado del caso en la evidencia de noticias.",
         "ProcessingLimit" => "Se alcanzó un límite de procesamiento de noticias.",
         "UnknownNewsWindow" => "Falta el período de una de las búsquedas de noticias. No se pueden comparar los resultados.",
         "ChangedNewsWindow" => "Cambió el período de búsqueda de noticias. Los resultados no son comparables.",

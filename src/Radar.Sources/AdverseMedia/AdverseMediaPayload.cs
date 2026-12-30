@@ -31,6 +31,8 @@ public sealed record AdverseMediaPayload
     /// </summary>
     public bool IsPartial { get; init; }
 
+    public bool RequiresContextReview => Articles.Any(article => article.ContextReviewReason is not null);
+
     /// <summary>Eligible articles or facts omitted by configured caps, distinct from provider failures.</summary>
     public int BeyondArticleLimit { get; init; }
     public int BeyondClassificationLimit { get; init; }
