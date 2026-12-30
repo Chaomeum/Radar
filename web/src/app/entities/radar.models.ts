@@ -31,7 +31,11 @@ export interface SourceRequirement {
   description: string;
 }
 
+export type SearchScope = 'Recommended' | 'Exhaustive' | 'Custom';
+
 export interface SourceInfo {
+  allowsForeignName?: boolean;
+  taxIdChecksum?: string | null;
   code: string;
   name: string;
   description: string;
@@ -69,6 +73,7 @@ export interface SubjectInput {
 }
 
 export interface CreateScreeningRequest {
+  scope?: SearchScope;
   subject: SubjectInput;
   sources?: string[];
   externalReference?: string;
@@ -318,6 +323,7 @@ export interface SearchStep {
 }
 
 export interface Screening {
+  scope?: SearchScope | null;
   id: string;
   status: ScreeningStatus;
   externalReference: string | null;
@@ -325,7 +331,14 @@ export interface Screening {
   application: string;
   requestedAt: string;
   completedAt: string | null;
-  subject: { id: string; type: SubjectType; name: string; country: string; taxId: string | null };
+  subject: {
+    id: string;
+    type: SubjectType;
+    name: string;
+    country: string;
+    taxId: string | null;
+    documentType?: string | null;
+  };
   searches: SourceSearch[];
   selectedCount?: number | null;
   notApplicable?: NotApplicableSource[] | null;

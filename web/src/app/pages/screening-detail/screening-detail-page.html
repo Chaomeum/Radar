@@ -32,6 +32,9 @@
           · {{ s.subject.taxId }}
         }
         · {{ s.requestedAt | fecha }}
+        @if (s.scope) {
+          · {{ scopeLabel[s.scope] }}
+        }
       </p>
     </div>
     <div class="status">
@@ -56,7 +59,7 @@
         class="btn"
         type="button"
         [disabled]="inProgress() || requerying()"
-        title="Consulta de nuevo todas las fuentes, sin reutilizar resultados guardados"
+        title="Repite la búsqueda con el mismo alcance y sin reutilizar resultados guardados"
         (click)="requery()"
       >
         {{ requerying() ? 'Consultando…' : '↻ Volver a consultar' }}

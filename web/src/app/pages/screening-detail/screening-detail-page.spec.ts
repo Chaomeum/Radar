@@ -95,10 +95,10 @@ describe('ScreeningDetailPage', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  const flushPending = async (status: string) => {
+  const flushPending = async (status: string, extra = {}) => {
     controller.match('/api/v1/risk-categories').forEach((r) => r.flush([]));
     controller.match('/api/v1/sources').forEach((r) => r.flush(sourceCatalogue));
-    controller.expectOne('/api/v1/screenings/abc').flush(screening(status));
+    controller.expectOne('/api/v1/screenings/abc').flush({ ...screening(status), ...extra });
     await vi.advanceTimersByTimeAsync(0);
   };
 
@@ -120,37 +120,50 @@ describe('ScreeningDetailPage', () => {
     controller.verify();
   });
 
-  it('vuelve a consultar con refresh y abre la búsqueda nueva', async () => {
-    const fixture = TestBed.createComponent(ScreeningDetailPage);
-    fixture.componentRef.setInput('id', 'abc');
-    fixture.detectChanges();
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  it.each([false, true])(
+    'vuelve a consultar conservando selección personalizada (%s)',
+    async (custom) => {
+      const fixture = TestBed.createComponent(ScreeningDetailPage);
+      fixture.componentRef.setInput('id', 'abc');
+      fixture.detectChanges();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    await flushPending('Completed');
-    controller.expectOne('/api/v1/screenings/abc/results').flush({
-      screeningId: 'abc',
-      status: 'Completed',
-      subjects: [],
-    });
-    await vi.advanceTimersByTimeAsync(0);
-    fixture.detectChanges();
+      await flushPending(
+        'Completed',
+        custom
+          ? {
+              scope: 'Custom',
+              searches: [{ source: 'FINRA', status: 'Completed' }],
+              notApplicable: [{ source: 'SECOP', reason: 'CountryMismatch' }],
+            }
+          : {},
+      );
+      controller.expectOne('/api/v1/screenings/abc/results').flush({
+        screeningId: 'abc',
+        status: 'Completed',
+        subjects: [],
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.detectChanges();
 
-    const button = [
-      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
-        '.status button',
-      ),
-    ].find((b) => b.textContent!.includes('Volver a consultar'))!;
-    button.click();
+      const button = [
+        ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+          '.status button',
+        ),
+      ].find((b) => b.textContent!.includes('Volver a consultar'))!;
+      button.click();
 
-    const req = controller.expectOne('/api/v1/screenings');
-    expect(req.request.body).toEqual({
-      subject: { name: 'ACME', type: 'Company', country: 'PE' },
-      refresh: true,
-    });
-    req.flush({ id: 'nuevo' });
-    await vi.advanceTimersByTimeAsync(0);
-    expect(navigate).toHaveBeenCalledWith(['/busquedas', 'nuevo']);
-  });
+      const req = controller.expectOne('/api/v1/screenings');
+      expect(req.request.body).toEqual({
+        subject: { name: 'ACME', type: 'Company', country: 'PE' },
+        refresh: true,
+        ...(custom ? { scope: 'Custom', sources: ['FINRA', 'SECOP'] } : {}),
+      });
+      req.flush({ id: 'nuevo' });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(navigate).toHaveBeenCalledWith(['/busquedas', 'nuevo']);
+    },
+  );
 
   it('deja de consultar cuando se destruye la página', async () => {
     const fixture = TestBed.createComponent(ScreeningDetailPage);

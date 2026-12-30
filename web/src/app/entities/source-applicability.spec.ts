@@ -42,6 +42,45 @@ function count(type: SubjectType, country: string, taxId = '20100070970') {
 }
 
 describe('applicability', () => {
+  it('valida el RUC normalizado y evita ampliar una fuente documental', () => {
+    const source = {
+      ...sources.find((s) => s.code === 'SUNAT')!,
+      taxIdChecksum: 'pe-ruc',
+      allowsForeignName: true,
+    };
+    const subject = { type: 'Company' as const, country: 'PE', taxId: '201-0005-5237' };
+    expect(applicability([source], subject).applicable).toHaveLength(1);
+    expect(
+      applicability([source], { ...subject, taxId: '20100055238' }).notApplicable[0].reason,
+    ).toBe('invalidDocument');
+    expect(
+      applicability([source], { ...subject, country: 'CO' }, 'Exhaustive').notApplicable[0].reason,
+    ).toBe('restricted');
+  });
+
+  it('reproduce el piloto de 19 códigos sin ampliar los conectores restringidos', () => {
+    const pilot = new Set(
+      'DEA FBI FCPA FINRA FTO PCAOB SECENF TEL SIC SIMEVRL GACETAPA PANAINHAB PANAMULTA MINJUSLJ OEFA SMV GACETABO CA VENDATA'.split(
+        ' ',
+      ),
+    );
+    const catalogue = sources.map((source) => ({
+      ...source,
+      allowsForeignName: pilot.has(source.code),
+    }));
+    for (const type of ['Person', 'Company'] as const) {
+      const subject = {
+        type,
+        country: 'PE',
+        taxId: type === 'Company' ? '20100070970' : '00000000',
+      };
+      const preview = applicability(catalogue, subject, 'Exhaustive');
+      expect(preview.applicable).toHaveLength(type === 'Company' ? 40 : 36);
+      expect(preview.applicable.length + preview.notApplicable.length).toBe(64);
+      expect(preview.applicable.map((s) => s.code)).not.toContain('SECOP');
+    }
+  });
+
   it('uses the 64 sources of the QA catalogue', () => {
     expect(sources).toHaveLength(64);
   });

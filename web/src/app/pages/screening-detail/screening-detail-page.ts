@@ -1,3 +1,4 @@
+import { repeatScreening, SCOPE_LABEL } from './repeat-screening';
 import { CoverageNote, coverage } from './coverage-note';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -225,23 +226,18 @@ export class ScreeningDetailPage implements OnInit {
     }
   }
 
+  protected readonly scopeLabel = SCOPE_LABEL;
+
   protected async requery(): Promise<void> {
-    const subject = this.screening()?.subject;
-    if (!subject || this.requerying()) {
+    const screening = this.screening();
+    const subject = screening?.subject;
+    if (!screening || !subject || this.requerying()) {
       return;
     }
     this.requerying.set(true);
     this.error.set(null);
     try {
-      const request = {
-        subject: {
-          name: subject.name,
-          type: subject.type,
-          country: subject.country,
-          ...(subject.taxId ? { taxId: subject.taxId } : {}),
-        },
-        refresh: true,
-      };
+      const request = repeatScreening(screening);
       const created = await this.api.createScreening(request, this.idempotency.keyFor(request));
       this.idempotency.release();
       await this.router.navigate(['/busquedas', created.id]);

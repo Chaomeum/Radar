@@ -11,7 +11,13 @@ import { isCountryCode } from '../../entities/countries';
 import { documentTypesFor } from '../../entities/document-types';
 import { SUBJECT_TYPE } from '../../entities/labels';
 import { NOT_APPLICABLE_REASON, applicability } from '../../entities/source-applicability';
-import type { CreateScreeningRequest, SourceInfo, SubjectType } from '../../entities/radar.models';
+import { sourceParameters } from '../../entities/source-parameters';
+import type {
+  CreateScreeningRequest,
+  SearchScope,
+  SourceInfo,
+  SubjectType,
+} from '../../entities/radar.models';
 
 @Component({
   selector: 'app-new-screening-page',
@@ -89,27 +95,71 @@ import type { CreateScreeningRequest, SourceInfo, SubjectType } from '../../enti
       <fieldset>
         <legend>
           Fuentes *
-          <span class="counter">{{ chosen().size }} de {{ available().length }}</span>
+          <span class="counter">{{ selection().size }} de {{ available().length }}</span>
         </legend>
         @if (available().length === 0) {
           <span class="hint">Tu cliente no tiene fuentes seleccionadas.</span>
         } @else {
-          <!-- Sin chips: con muchas fuentes la lista crecía sin límite; el resumen y el contador bastan. -->
-          <ui-source-picker
-            [sources]="available()"
-            [(chosen)]="chosen"
-            [showChips]="false"
-            [showParameters]="true"
-          />
+          @if (supportsScope()) {
+            <div class="field">
+              <label for="scope">Alcance de la búsqueda</label>
+              <select
+                id="scope"
+                name="scope"
+                [value]="scope()"
+                (change)="scope.set($any($event.target).value)"
+              >
+                <option value="Recommended">Recomendada</option>
+                <option value="Exhaustive">Exhaustiva</option>
+                <option value="Custom">Personalizada</option>
+              </select>
+              <span class="hint">
+                @switch (scope()) {
+                  @case ('Recommended') {
+                    Incluye las fuentes internacionales y las del país del tercero.
+                  }
+                  @case ('Exhaustive') {
+                    Incluye también fuentes de otros países que admiten consultas por nombre. Puede
+                    tardar más.
+                  }
+                  @case ('Custom') {
+                    Elige las fuentes que quieres evaluar, incluidas las que admiten consultas desde
+                    otros países.
+                  }
+                }
+              </span>
+            </div>
+          }
+          @if (scope() === 'Custom' || !supportsScope()) {
+            <ui-source-picker
+              [sources]="available()"
+              [(chosen)]="chosen"
+              [showChips]="false"
+              [showParameters]="true"
+            />
+          }
         }
         <span class="hint"
-          >Elige al menos una fuente. El documento identifica al tercero en Radar. Solo algunas
-          fuentes lo usan para buscar o verificar coincidencias.</span
+          >El documento identifica al tercero en Radar. Solo algunas fuentes lo usan para buscar o
+          verificar coincidencias.</span
         >
         @if (preview(); as p) {
           <p class="preview" role="status">
-            Se consultarán {{ p.applicable.length }} de {{ chosen().size }} fuentes elegidas.
+            Se consultarán {{ p.applicable.length }} de {{ selection().size }} fuentes elegidas.
           </p>
+          @if (p.applicable.length) {
+            <details class="included">
+              <summary>Ver fuentes incluidas y requisitos</summary>
+              <ul>
+                @for (source of p.applicable; track source.code) {
+                  <li>
+                    <strong>{{ source.name }}</strong>
+                    <span class="hint">· {{ parameters(source).key }}</span>
+                  </li>
+                }
+              </ul>
+            </details>
+          }
           @if (p.notApplicable.length) {
             <details class="not-applicable">
               <summary>{{ p.notApplicable.length }} no aplican a esta búsqueda</summary>
@@ -117,7 +167,9 @@ import type { CreateScreeningRequest, SourceInfo, SubjectType } from '../../enti
                 @for (n of p.notApplicable; track n.source.code) {
                   <li>
                     <strong>{{ n.source.name }}</strong>
-                    <span class="hint">· {{ reasonLabels[n.reason] }}</span>
+                    <span class="hint"
+                      >· {{ reasonLabels[n.reason] }} · {{ parameters(n.source).key }}</span
+                    >
                   </li>
                 }
               </ul>
@@ -178,7 +230,7 @@ import type { CreateScreeningRequest, SourceInfo, SubjectType } from '../../enti
       margin: 0;
       font-weight: 600;
     }
-    .not-applicable ul {
+    details ul {
       margin: var(--space-2) 0 0;
       padding-left: var(--space-4);
       max-height: 14rem;
@@ -222,6 +274,16 @@ export class NewScreeningPage implements OnInit {
 
   protected readonly available = signal<SourceInfo[]>([]);
   protected readonly chosen = signal<ReadonlySet<string>>(new Set());
+  protected readonly scope = signal<SearchScope>('Recommended');
+  protected readonly supportsScope = computed(() =>
+    this.available().some((s) => s.allowsForeignName !== undefined),
+  );
+  protected readonly selection = computed(() =>
+    this.scope() === 'Custom' || !this.supportsScope()
+      ? this.chosen()
+      : new Set(this.available().map((s) => s.code)),
+  );
+  protected readonly parameters = sourceParameters;
   protected readonly submitting = signal(false);
   protected readonly error = signal<UiError | null>(null);
 
@@ -231,10 +293,14 @@ export class NewScreeningPage implements OnInit {
   protected readonly reasonLabels = NOT_APPLICABLE_REASON;
   /** Qué fuentes de las elegidas consultaría el servidor para este tercero (mismas reglas que el planificador). */
   protected readonly preview = computed(() => {
-    const chosen = this.chosen();
+    const chosen = this.selection();
     const sources = this.available().filter((s) => chosen.has(s.code));
     return sources.length
-      ? applicability(sources, { type: this.type(), country: this.country(), taxId: this.taxId() })
+      ? applicability(
+          sources,
+          { type: this.type(), country: this.country(), taxId: this.taxId() },
+          this.scope(),
+        )
       : null;
   });
   /** La actualización más reciente de las fuentes del cliente (última consulta en vivo registrada). */
@@ -257,7 +323,7 @@ export class NewScreeningPage implements OnInit {
     !!this.taxId().trim() &&
     !!this.documentType() &&
     this.countryValid() &&
-    this.chosen().size > 0;
+    !!this.preview()?.applicable.length;
 
   protected setType(type: SubjectType): void {
     this.type.set(type);
@@ -295,7 +361,7 @@ export class NewScreeningPage implements OnInit {
     void this.api
       .sources()
       .then((all) => {
-        const mine = all.filter((s) => s.selected);
+        const mine = all.filter((s) => s.selected && s.isActive !== false);
         this.available.set(mine);
         this.chosen.set(new Set(mine.map((s) => s.code)));
       })
@@ -308,7 +374,7 @@ export class NewScreeningPage implements OnInit {
     }
     this.submitting.set(true);
     this.error.set(null);
-    const all = this.chosen().size === this.available().length;
+    const all = this.scope() !== 'Custom' && this.selection().size === this.available().length;
     const request: CreateScreeningRequest = {
       subject: {
         name: this.name.trim(),
@@ -317,7 +383,8 @@ export class NewScreeningPage implements OnInit {
         taxId: this.taxId().trim(),
         documentType: this.documentType(),
       },
-      ...(all ? {} : { sources: [...this.chosen()] }),
+      ...(this.scope() === 'Recommended' ? {} : { scope: this.scope() }),
+      ...(all ? {} : { sources: [...this.selection()] }),
       ...(this.refresh ? { refresh: true } : {}),
     };
     try {

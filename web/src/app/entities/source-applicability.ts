@@ -1,6 +1,7 @@
-import type { SourceInfo, SubjectType } from './radar.models';
+import type { SearchScope, SourceInfo, SubjectType } from './radar.models';
 
-export type NotApplicableReason = 'subjectType' | 'country' | 'document';
+export type NotApplicableReason =
+  'subjectType' | 'country' | 'document' | 'invalidDocument' | 'restricted';
 
 export interface NotApplicable {
   source: SourceInfo;
@@ -15,6 +16,8 @@ export interface Applicability {
 export const NOT_APPLICABLE_REASON: Record<NotApplicableReason, string> = {
   subjectType: 'No aplica a este tipo de persona',
   country: 'Solo consulta sujetos de otro país',
+  restricted: 'La fuente mantiene la restricción de país',
+  invalidDocument: 'El documento no supera la validación de la fuente',
   document: 'Falta el número de documento',
 };
 
@@ -40,19 +43,24 @@ export function needsDocument(source: Pick<SourceInfo, 'requirements'>): boolean
   return (source.requirements ?? []).some((r) => r.field === 'taxId');
 }
 
-/**
- * Qué fuentes consultaría el servidor para este sujeto. Replica `SearchPlanner` (tipo, país, documento);
- * no valida el dígito verificador del documento: el servidor lo hace y lo informa como «omitida».
- */
+/** Misma normalización y dígito de control que TaxIds.IsValidPeruRuc en la API. */
+function validRuc(id: string): boolean {
+  if (!/^(10|15|16|17|20)\d{9}$/.test(id)) return false;
+  const sum = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2].reduce((total, w, i) => total + w * Number(id[i]), 0);
+  return (11 - (sum % 11)) % 10 === Number(id[10]);
+}
+
 export function applicability(
   sources: readonly SourceInfo[],
   subject: { type: SubjectType; country: string; taxId: string },
+  scope: SearchScope = 'Recommended',
 ): Applicability {
   const applicable: SourceInfo[] = [];
   const notApplicable: NotApplicable[] = [];
   const country = subject.country.trim().toUpperCase();
+  const document = subject.taxId.replace(/[\s./-]/g, '');
   for (const source of sources) {
-    const reason = reasonFor(source, subject.type, country, subject.taxId.trim() !== '');
+    const reason = reasonFor(source, subject.type, country, document, scope);
     if (reason) {
       notApplicable.push({ source, reason });
     } else {
@@ -66,13 +74,20 @@ function reasonFor(
   source: SourceInfo,
   type: SubjectType,
   country: string,
-  hasDocument: boolean,
+  document: string,
+  scope: SearchScope,
 ): NotApplicableReason | null {
   if (!source.subjectTypes.includes(type)) {
     return 'subjectType';
   }
   if (!isInternational(source) && country !== source.country?.toUpperCase()) {
-    return 'country';
+    if (!country || scope === 'Recommended') return 'country';
+    if (!source.allowsForeignName || needsDocument(source)) return 'restricted';
   }
-  return needsDocument(source) && !hasDocument ? 'document' : null;
+  if (!needsDocument(source)) return null;
+  if (!document) return 'document';
+  if (source.taxIdChecksum && (source.taxIdChecksum !== 'pe-ruc' || !validRuc(document))) {
+    return 'invalidDocument';
+  }
+  return null;
 }

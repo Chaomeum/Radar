@@ -18,7 +18,13 @@ describe('NewScreeningPage', () => {
     const fixture = TestBed.createComponent(NewScreeningPage);
     fixture.detectChanges();
     controller.expectOne('/api/v1/sources').flush([
-      { code: 'OFAC', name: 'OFAC', selected: true, subjectTypes: [], requirements: [] },
+      {
+        code: 'OFAC',
+        name: 'OFAC',
+        selected: true,
+        subjectTypes: ['Company', 'Person'],
+        requirements: [],
+      },
       { code: 'PJ', name: 'PJ', selected: false, subjectTypes: [], requirements: [] },
     ]);
     await fixture.whenStable();
@@ -87,6 +93,69 @@ describe('NewScreeningPage', () => {
     fixture.detectChanges();
     expect(preview()).toBe('Se consultarán 3 de 5 fuentes elegidas.');
   });
+
+  it.each(['Exhaustive', 'Custom'])(
+    'anticipa la apertura por nombre y envía %s sin cambiar el país',
+    async (mode) => {
+      const fixture = TestBed.createComponent(NewScreeningPage);
+      fixture.detectChanges();
+      const source = (code: string, country: string, allowsForeignName: boolean) => ({
+        code,
+        name: code,
+        country,
+        selected: true,
+        subjectTypes: ['Company'],
+        requirements: [],
+        allowsForeignName,
+      });
+      controller
+        .expectOne('/api/v1/sources')
+        .flush([
+          source('OFAC', 'INT', false),
+          source('FINRA', 'US', true),
+          source('SECOP', 'CO', false),
+          { ...source('FBI', 'US', true), subjectTypes: ['Person'] },
+          { ...source('SIC', 'CO', true), selected: false },
+        ]);
+      await fixture.whenStable();
+      fixture.detectChanges();
+      vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      const root = fixture.nativeElement as HTMLElement;
+      const scope = root.querySelector<HTMLSelectElement>('#scope')!;
+      expect(scope.value).toBe('Recommended');
+      expect(root.querySelector('.preview')?.textContent).toContain('1 de 4');
+      scope.value = mode;
+      scope.dispatchEvent(new Event('change'));
+      type(root.querySelector('#name') as HTMLInputElement, 'Empresa Uno');
+      type(root.querySelector('#taxId') as HTMLInputElement, '20100070970');
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(root.querySelector('.preview')?.textContent).toContain('2 de 4');
+      expect(root.querySelector('.included')?.textContent).toContain('FINRA');
+      expect(root.querySelector('.not-applicable')?.textContent).toContain('SECOP');
+      expect(root.querySelector('.not-applicable')?.textContent).toContain('FBI');
+      if (mode === 'Custom') {
+        root.querySelector<HTMLButtonElement>('.picker-trigger')!.click();
+        fixture.detectChanges();
+        const row = [...root.querySelectorAll('.picker-row')].find((el) =>
+          el.textContent?.includes('OFAC'),
+        )!;
+        row.querySelector<HTMLInputElement>('input')!.click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(root.querySelector('.preview')?.textContent).toContain('1 de 3');
+      }
+      root.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+      const req = controller.expectOne('/api/v1/screenings');
+      expect(req.request.body.scope).toBe(mode);
+      expect(req.request.body.subject.country).toBe('PE');
+      expect(req.request.body.sources).toEqual(
+        mode === 'Custom' ? ['FINRA', 'SECOP', 'FBI'] : undefined,
+      );
+      req.flush({ id: 'scope' });
+      await fixture.whenStable();
+    },
+  );
 
   it('muestra los tipos de documento según país y tipo de persona', async () => {
     const fixture = await setup();
