@@ -13,6 +13,37 @@ public sealed class SearchPlannerTests
 
     private static readonly Dictionary<Guid, Guid> NoCache = [];
 
+    [Theory]
+    [InlineData(SearchScope.Exhaustive)]
+    [InlineData(SearchScope.Custom)]
+    public void expanded_scope_relaxes_only_audited_name_sources_and_explains_every_exclusion(string scope)
+    {
+        static Source National(string code, string country, string types = "Person,Company") => new()
+        {
+            Id = Guid.NewGuid(), Code = code, Name = code, Country = country, SubjectTypes = types,
+            Description = code, Category = "Test",
+        };
+        var finra = National("FINRA", "US");
+        Source[] sources = [finra, National("FBI", "US", "Person"), National("SECOP", "CO"),
+            National("FTODELIST", "US", "Company"), CatalogSources.Ofac(), CatalogSources.Sunat()];
+        var plan = SearchPlanner.Plan(SubjectType.Company, "PE", "123", sources, NoCache, scope: scope);
+        var exclusions = SearchPlanner.NotApplicable(SubjectType.Company, "PE", sources, scope);
+        Assert.Equal(["FINRA", "OFAC", "SUNAT"], plan.Select(p => p.Source.Code));
+        Assert.Equal(SearchStatus.Skipped, plan[2].Status);
+        Assert.Equal(["FBI", "SECOP", "FTODELIST"], exclusions.Select(e => e.Source));
+        Assert.Equal(NotApplicableReasons.SubjectTypeNotSupported, exclusions[0].Reason);
+        Assert.Equal(SearchStatus.Skipped, Assert.Single(SearchPlanner.Plan(SubjectType.Person, null, null, [finra], NoCache, scope: scope)).Status);
+        var input = new ScreeningInput("Empresa Uno", "EMPRESA UNO", SubjectType.Company, "PE", AlicorpRuc, null, [], null, Scope: scope);
+        var id = Guid.NewGuid();
+        var subject = input.SubjectFor(id, finra);
+        Assert.Equal(id, subject.Id);
+        Assert.Equal("PE", subject.Country);
+        Assert.Null(subject.TaxId);
+        Assert.Equal(AlicorpRuc, input.SubjectFor(id, CatalogSources.Sunat()).TaxId);
+        finra.Settings = """{"searchField":"document"}""";
+        Assert.Empty(SearchPlanner.Plan(SubjectType.Company, "PE", AlicorpRuc, [finra], NoCache, scope: scope));
+    }
+
     [Fact]
     public void plans_the_four_sources_of_demo_a_for_a_peruvian_company_with_ruc()
     {

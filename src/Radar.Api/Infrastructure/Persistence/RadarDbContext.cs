@@ -287,6 +287,7 @@ public sealed class RadarDbContext(DbContextOptions<RadarDbContext> options, Req
             entity.ToTable("screening_requests");
             entity.HasKey(e => e.Id);
             entity.Property(e => e.RequestHash).IsFixedLength().HasMaxLength(64).IsUnicode(false);
+            entity.Property(e => e.SearchScope).HasMaxLength(16);
             entity.HasOne<Tenant>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.NoAction);
             entity.HasOne<ClientApplication>().WithMany().HasForeignKey(e => e.ApplicationId).OnDelete(DeleteBehavior.NoAction);
             entity.HasMany(e => e.Subjects).WithOne().HasForeignKey(s => s.ScreeningRequestId).OnDelete(DeleteBehavior.NoAction);

@@ -17,6 +17,8 @@ namespace Radar.Api.Catalog;
 /// <param name="Selected">Whether the current tenant chose it.</param>
 /// <param name="LastRetrievedAt">When the source was last queried live for the current tenant; null if never.</param>
 /// <param name="WebsiteUrl">Official public site of the source; null if unknown.</param>
+/// <param name="AllowsForeignName">Whether expanded searches can query this national source by name from another country.</param>
+/// <param name="TaxIdChecksum">Public document validation rule for the preview, if required.</param>
 public sealed record SourceView(
     string Code,
     string Name,
@@ -31,4 +33,6 @@ public sealed record SourceView(
     DateTimeOffset UpdatedAt,
     bool Selected,
     DateTimeOffset? LastRetrievedAt = null,
-    string? WebsiteUrl = null);
+    string? WebsiteUrl = null,
+    bool AllowsForeignName = false,
+    string? TaxIdChecksum = null);

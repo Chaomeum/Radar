@@ -10,6 +10,9 @@ public sealed record CreateScreeningRequest
     /// <summary>Reference of the calling application (for example, its case id). Radar returns it as is and never interprets it.</summary>
     public string? ExternalReference { get; init; }
 
+    /// <summary>Recommended (default), Exhaustive (all enabled sources) or Custom (explicit sources).</summary>
+    public string? Scope { get; init; }
+
     /// <summary>Codes of the sources to query, among those chosen by the client. Empty or absent: all of them.</summary>
     public IReadOnlyList<string>? Sources { get; init; }
 

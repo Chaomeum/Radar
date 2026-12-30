@@ -32,6 +32,8 @@ public sealed class ScreeningRequest
     /// <summary>How many sources the tenant had chosen when it was created; null for the ones created before this was recorded.</summary>
     public int? SelectedCount { get; set; }
 
+    public string? SearchScope { get; set; }
+
     /// <summary>JSON list of the chosen sources that did not apply to the subject (see <see cref="Radar.Api.Screening.NotApplicableSource"/>); null when not recorded.</summary>
     public string? NotApplicableJson { get; set; }
 

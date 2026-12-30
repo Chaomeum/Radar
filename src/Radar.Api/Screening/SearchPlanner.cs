@@ -22,6 +22,7 @@ public static class SearchPlanner
     /// <param name="cachedResults">The valid cached result of the subject, by source id.</param>
     /// <param name="cachedNewsPayload">Payload of the AM candidate after checking its schema version.</param>
     /// <param name="taxonomy">Current catalog rules, needed to validate a cached AM search.</param>
+    /// <param name="scope">Geographic policy after tenant selection.</param>
     public static IReadOnlyList<PlannedSearch> Plan(
         SubjectType type,
         string? country,
@@ -29,7 +30,8 @@ public static class SearchPlanner
         IReadOnlyList<Source> candidates,
         IReadOnlyDictionary<Guid, Guid> cachedResults,
         string? cachedNewsPayload = null,
-        IReadOnlyList<RiskCategoryDescriptor>? taxonomy = null)
+        IReadOnlyList<RiskCategoryDescriptor>? taxonomy = null,
+        string scope = SearchScope.Recommended)
     {
         ArgumentNullException.ThrowIfNull(candidates);
         ArgumentNullException.ThrowIfNull(cachedResults);
@@ -37,23 +39,15 @@ public static class SearchPlanner
         var plan = new List<PlannedSearch>(candidates.Count);
         foreach (var source in candidates)
         {
-            if (!source.Supports(type))
+            if (Exclusion(source, type, country, scope) is not null)
             {
                 continue;
             }
 
-            if (!source.IsInternational)
+            if (!source.IsInternational && country is null)
             {
-                if (country is null)
-                {
-                    plan.Add(Skip(source, SearchErrorCodes.MissingCountry, $"{source.Code} is a {source.Country} source: the subject's country is missing."));
-                    continue;
-                }
-
-                if (!string.Equals(country, source.Country, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
+                plan.Add(Skip(source, SearchErrorCodes.MissingCountry, $"{source.Code} is a {source.Country} source: the subject's country is missing."));
+                continue;
             }
 
             var settings = SourceSettings.Parse(source.Settings);
@@ -92,24 +86,33 @@ public static class SearchPlanner
     /// The candidates <see cref="Plan"/> leaves out because they do not apply to the subject: another type of subject, or
     /// another country. A national source with no subject country is not listed: it is planned as skipped.
     /// </summary>
-    public static IReadOnlyList<NotApplicableSource> NotApplicable(SubjectType type, string? country, IReadOnlyList<Source> candidates)
+    public static IReadOnlyList<NotApplicableSource> NotApplicable(SubjectType type, string? country, IReadOnlyList<Source> candidates, string scope = SearchScope.Recommended)
     {
         ArgumentNullException.ThrowIfNull(candidates);
 
         var excluded = new List<NotApplicableSource>();
         foreach (var source in candidates)
         {
-            if (!source.Supports(type))
+            if (Exclusion(source, type, country, scope) is { } reason)
             {
-                excluded.Add(new NotApplicableSource(source.Code, NotApplicableReasons.SubjectTypeNotSupported));
-            }
-            else if (!source.IsInternational && country is not null && !string.Equals(country, source.Country, StringComparison.OrdinalIgnoreCase))
-            {
-                excluded.Add(new NotApplicableSource(source.Code, NotApplicableReasons.CountryMismatch));
+                excluded.Add(new NotApplicableSource(source.Code, reason));
             }
         }
 
         return excluded;
+    }
+
+    private static string? Exclusion(Source source, SubjectType type, string? country, string scope)
+    {
+        if (!source.Supports(type))
+        {
+            return NotApplicableReasons.SubjectTypeNotSupported;
+        }
+
+        return !source.IsInternational && country is not null &&
+            !string.Equals(country, source.Country, StringComparison.OrdinalIgnoreCase) &&
+            !SearchScope.ForeignNameOnly(source, country, scope)
+            ? NotApplicableReasons.CountryMismatch : null;
     }
 
     private static PlannedSearch Skip(Source source, string errorCode, string errorMessage) =>

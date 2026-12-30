@@ -83,7 +83,9 @@ public sealed class CatalogQueries(RadarDbContext db)
         source.TimeoutSeconds,
         source.UpdatedAt,
         selected,
-        WebsiteUrl: source.WebsiteUrl);
+        WebsiteUrl: source.WebsiteUrl,
+        AllowsForeignName: SearchScope.AllowsForeignName(source),
+        TaxIdChecksum: SourceSettings.Parse(source.Settings).GetStringOrNull(SearchPlanner.TaxIdChecksumSetting));
 
     /// <summary>Data of the subject that a source needs, following the rules of <see cref="SearchPlanner"/>.</summary>
     /// <param name="source">The source.</param>
@@ -94,7 +96,9 @@ public sealed class CatalogQueries(RadarDbContext db)
         var requirements = new List<SourceRequirement>();
         if (!source.IsInternational)
         {
-            requirements.Add(new SourceRequirement("country", $"Subject country {source.Country}: only queried for subjects of that country."));
+            requirements.Add(new SourceRequirement("country", SearchScope.AllowsForeignName(source)
+                ? $"Subject country {source.Country} in recommended mode. Expanded searches also accept foreign subjects by name."
+                : $"Subject country {source.Country}: only queried for subjects of that country."));
         }
 
         var settings = SourceSettings.Parse(source.Settings);

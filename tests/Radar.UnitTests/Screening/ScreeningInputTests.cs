@@ -8,6 +8,23 @@ namespace Radar.UnitTests.Screening;
 public sealed class ScreeningInputTests
 {
     [Fact]
+    public void scope_changes_idempotency_without_changing_the_subject_or_legacy_requests()
+    {
+        var request = Request("Empresa Uno", SubjectType.Company, "PE");
+        var original = ScreeningInput.From(request, null);
+        var expanded = ScreeningInput.From(request with { Scope = SearchScope.Exhaustive }, null);
+        Assert.Equal(original.RequestHash, ScreeningInput.From(request with { Scope = SearchScope.Recommended }, null).RequestHash);
+        Assert.NotEqual(original.RequestHash, expanded.RequestHash);
+        Assert.Equal(original.SubjectKey, expanded.SubjectKey);
+        var subset = request with { Sources = ["FINRA"] };
+        Assert.NotEqual(ScreeningInput.From(subset, null).RequestHash,
+            ScreeningInput.From(subset with { Scope = SearchScope.Custom }, null).RequestHash);
+        Assert.Throws<FieldValidationException>(() => ScreeningInput.From(request with { Scope = SearchScope.Custom }, null));
+        Assert.Throws<FieldValidationException>(() => ScreeningInput.From(subset with { Scope = SearchScope.Exhaustive }, null));
+        Assert.Throws<FieldValidationException>(() => ScreeningInput.From(request with { Scope = "Other" }, null));
+    }
+
+    [Fact]
     public void normalizes_the_minimum_input()
     {
         var input = ScreeningInput.From(

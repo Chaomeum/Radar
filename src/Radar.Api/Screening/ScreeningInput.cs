@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using FvIntegrityAi.Chassis.Errors;
+using Radar.Api.Infrastructure.Persistence;
 using Radar.Api.Infrastructure.Validation;
 using Radar.Contracts;
 
@@ -18,7 +19,8 @@ public sealed partial record ScreeningInput(
     IReadOnlyList<string> Sources,
     string? IdempotencyKey,
     bool Refresh = false,
-    string? DocumentType = null)
+    string? DocumentType = null,
+    string Scope = SearchScope.Recommended)
 {
     public const int MaxNameLength = 300;
     public const int MaxTaxIdLength = 30;
@@ -31,7 +33,8 @@ public sealed partial record ScreeningInput(
     public string SubjectKey => Sha256($"{Type}|{Country}|{TaxId}|{NormalizedName}");
 
     /// <summary>SHA-256 (hex) of the whole normalized request, to tell an idempotent replay from a different request.</summary>
-    public string RequestHash => Sha256($"{Type}|{Country}|{TaxId}|{Name}|{ExternalReference}|{string.Join(',', Sources)}|{Refresh}{(DocumentType is null ? string.Empty : $"|{DocumentType}")}");
+    public string RequestHash => Sha256((Scope == SearchScope.Recommended ? string.Empty : $"{Scope}|") +
+        $"{Type}|{Country}|{TaxId}|{Name}|{ExternalReference}|{string.Join(',', Sources)}|{Refresh}{(DocumentType is null ? string.Empty : $"|{DocumentType}")}");
 
     /// <summary>Validates <paramref name="request"/>; throws a 400 naming every invalid field.</summary>
     public static ScreeningInput From(CreateScreeningRequest? request, string? idempotencyKey)
@@ -118,8 +121,36 @@ public sealed partial record ScreeningInput(
             sources.Add(normalized);
         }
 
+        var scope = request.Scope ?? SearchScope.Recommended;
+        if (scope is not (SearchScope.Recommended or SearchScope.Exhaustive or SearchScope.Custom))
+        {
+            errors.Add("scope", "Expected Recommended, Exhaustive or Custom.");
+        }
+        else if (scope == SearchScope.Custom && sources.Count == 0)
+        {
+            errors.Add("sources", "Custom requires at least one source.");
+        }
+        else if (scope == SearchScope.Exhaustive && sources.Count != 0)
+        {
+            errors.Add("sources", "Exhaustive uses all enabled sources. Use Custom to select a subset.");
+        }
+
         errors.ThrowIfAny();
-        return new ScreeningInput(name, normalizedName, type, country, taxId, externalReference, [.. sources], key, request.Refresh, documentType);
+        return new ScreeningInput(name, normalizedName, type, country, taxId, externalReference, [.. sources], key, request.Refresh, documentType, scope);
+    }
+
+    /// <summary>Keep the real country and omit the local identifier for foreign name-only lookups.</summary>
+    public SubjectDescriptor SubjectFor(Guid id, Source source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return new SubjectDescriptor
+        {
+            Id = id,
+            Type = Type,
+            Name = Name,
+            Country = Country,
+            TaxId = SearchScope.ForeignNameOnly(source, Country, Scope) ? null : TaxId,
+        };
     }
 
     private static string Sha256(string value) =>

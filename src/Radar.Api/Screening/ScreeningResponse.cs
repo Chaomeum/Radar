@@ -19,4 +19,5 @@ public sealed record ScreeningResponse(
     string? RequestedBy = null,
     ScreeningOrigin Origin = ScreeningOrigin.Manual,
     int? SelectedCount = null,
-    IReadOnlyList<NotApplicableSource>? NotApplicable = null);
+    IReadOnlyList<NotApplicableSource>? NotApplicable = null,
+    string? Scope = null);

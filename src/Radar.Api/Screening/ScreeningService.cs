@@ -98,7 +98,7 @@ public sealed partial class ScreeningService(RadarDbContext db, RequestContext c
                 .SingleOrDefaultAsync(cancellationToken);
         }
 
-        var plan = SearchPlanner.Plan(input.Type, input.Country, input.TaxId, candidates, cached, cachedNewsPayload, taxonomy);
+        var plan = SearchPlanner.Plan(input.Type, input.Country, input.TaxId, candidates, cached, cachedNewsPayload, taxonomy, input.Scope);
         if (plan.Any(planned => planned.Status == SearchStatus.Pending && UsesRiskTaxonomy(planned.Source)))
         {
             taxonomy ??= await LoadTaxonomyAsync(cancellationToken);
@@ -109,7 +109,8 @@ public sealed partial class ScreeningService(RadarDbContext db, RequestContext c
             : await previousResults.FindAsync(
                 tenantId,
                 subject.Id,
-                plan.Where(planned => planned.Status == SearchStatus.Pending).Select(planned => planned.Source),
+                plan.Where(planned => planned.Status == SearchStatus.Pending &&
+                    !SearchScope.ForeignNameOnly(planned.Source, input.Country, input.Scope)).Select(planned => planned.Source),
                 origin,
                 input.Refresh,
                 now,
@@ -127,8 +128,9 @@ public sealed partial class ScreeningService(RadarDbContext db, RequestContext c
             RequestedAt = now,
             RequestedBy = context.ActorOrApplication is { Length: > 320 } actor ? actor[..320] : context.ActorOrApplication,
             Origin = origin,
+            SearchScope = input.Scope,
             SelectedCount = candidates.Count,
-            NotApplicableJson = NotApplicableSource.ToJson(SearchPlanner.NotApplicable(input.Type, input.Country, candidates)),
+            NotApplicableJson = NotApplicableSource.ToJson(SearchPlanner.NotApplicable(input.Type, input.Country, candidates, input.Scope)),
         };
         db.ScreeningRequests.Add(screening);
 
@@ -339,14 +341,7 @@ public sealed partial class ScreeningService(RadarDbContext db, RequestContext c
                 PayloadSchemaVersion = source.PayloadSchemaVersion,
                 Settings = settings.RootElement.Clone(),
             },
-            Subject = new SubjectDescriptor
-            {
-                Id = subjectId,
-                Type = input.Type,
-                Name = input.Name,
-                Country = input.Country,
-                TaxId = input.TaxId,
-            },
+            Subject = input.SubjectFor(subjectId, source),
             RiskTaxonomy = UsesRiskTaxonomy(source) ? taxonomy : null,
             Previous = previous,
         };

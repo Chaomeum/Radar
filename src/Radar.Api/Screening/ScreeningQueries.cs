@@ -140,7 +140,8 @@ public sealed class ScreeningQueries(RadarDbContext db, RequestContext context, 
             screening.RequestedBy,
             screening.Origin,
             screening.SelectedCount,
-            NotApplicableSource.FromJson(screening.NotApplicableJson));
+            NotApplicableSource.FromJson(screening.NotApplicableJson),
+            screening.SearchScope);
     }
 
     public async Task<ScreeningResultsResponse> GetResultsAsync(Guid id, CancellationToken cancellationToken)
