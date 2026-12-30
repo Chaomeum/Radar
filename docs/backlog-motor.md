@@ -2,7 +2,7 @@
 
 **Objetivo.** Poder justificar qué se consultó, a quién corresponde la evidencia, cómo se clasificó y qué limitaciones tuvo cada investigación. La prioridad es la fiabilidad del motor. Los ajustes visuales se limitan a reflejar estos cambios.
 
-**Próxima sesión.** Retomar T09 con bajas oficiales y ausencias en monitoreo. Validar [T12 y T14](qa/mot-04-contexto.md) con casos etiquetados. Siguen pendientes T05 en SQL, T16, la versión de QA y la revisión de retención con Legal.
+**Próxima sesión.** Priorizar [MOT-02B](qa/mot-02b-alcance.md) con T18–T20 y FINRA como primer caso. T09 sigue pendiente antes de ampliar FTODELIST. Mantener T05 en SQL, T12 y T14 con casos etiquetados, T16, versión de QA y retención con Legal.
 
 - [Tablero](#tablero) · [Pruebas](#pruebas) · [Medición](#medición) · [Bitácora](#bitácora)
 - [Matriz de 70 requisitos y controles por fuente](motor-fuentes.md) · [Arquitectura de búsqueda](arquitectura/busqueda.md)
@@ -25,10 +25,11 @@ P0 protege la validez de las conclusiones. P1 cubre identidad, evidencia y valid
 | MOT-00 · P0 | Base de referencia | — | Configuración | En curso | [50b8471](qa/mot-01-medios.md) |
 | MOT-01 · P0 | Pruebas reproducibles | 00 para cerrar | T01–T16 | En curso | [Identidad y reporte](qa/mot-01-identidad.md) · [Medios](qa/mot-01-medios.md) y [cobertura](qa/mot-01-cobertura.md) |
 | MOT-02 · P0 | Cobertura por fuente | 01 | T02–T05, T16 | En curso | [768e4f5](qa/mot-02-cobertura.md) y [1e13de0](qa/mot-02-cache.md) |
+| MOT-02B · P0 | Alcance configurable por fuente | T02 y T03 | T17–T23 | En curso | [Auditoría](qa/mot-02b-alcance.md) · [Excel](alcance-fuentes.xlsx) |
 | MOT-03 · P0 | Comparabilidad en monitoreo | 02 | T06–T09, T16 | En curso | [768e4f5](qa/mot-02-cobertura.md) |
 | MOT-04 · P1 | Identidad y riesgo | 01 | T10, T11, T14 | En curso | [c91bd91](qa/mot-04-contexto.md) |
 | MOT-05 · P1 | Publicaciones y acontecimientos | 02 y retención | T01, T07, T12, T13 | En curso | [d302372](qa/mot-05-apariciones.md) y [c91bd91](qa/mot-04-contexto.md) |
-| MOT-06 · P1 | Piloto de siete fuentes | 03, 04, 05 | T01–T16 | Pendiente | — |
+| MOT-06 · P1 | Piloto de siete fuentes | 02B, 03, 04, 05 | T01–T23 | Pendiente | — |
 | MOT-07 · P1 | Extensión a 70 requisitos | 06 para extender | Matriz 01–70 | Pendiente | — |
 | MOT-08 · P2 | Evaluar Foundry | 01, 05 y autorización | T14 y muestra revisada | Pendiente | — |
 
@@ -62,6 +63,12 @@ La certificación completa de los 70 requisitos se estima después del piloto. L
 **Backend y producto.** Tras 01, distinguir error, omisión, exclusión, caché, límites y respuesta vacía válida. Definir qué evidencia permite afirmar ausencia de coincidencias.
 
 **Aceptación.** En las pruebas, toda fuente del alcance tiene estado y motivo. Ningún fallo se presenta como búsqueda limpia. API, pantalla y PDF coinciden.
+
+### MOT-02B · Alcance configurable por fuente
+
+**Producto, backend y QA.** Permitir ampliar la consulta cuando el país del tercero difiera del territorio de la fuente. Conservar el modo recomendado por defecto y validar una modalidad exhaustiva y otra personalizada. El [inventario de T17](qa/mot-02b-alcance.md) distingue candidatos por nombre, documentos locales, restricciones de identidad e inactivas.
+
+**Aceptación.** El plan previo y la ejecución coinciden por código y motivo. Cada consulta respeta los permisos del cliente, los tipos admitidos y los documentos compatibles. Una exclusión no se presenta como ausencia de coincidencias. El historial conserva el alcance.
 
 ### MOT-03 · Comparabilidad en monitoreo
 
@@ -128,6 +135,13 @@ Los ID T01–T16 corresponden a la hoja «Pruebas motor» del plan inicial. Las 
 | T14 · P1 | Clasificar denunciante, víctima, investigado, condenado y absuelto con la misma palabra sensible. | Justificar rol y estado procesal. No atribuir delito por mera mención. Remitir ambigüedad a revisión. | Clasificación y RiskLevels | Casos aislados pasan, falta QA | [c91bd91](qa/mot-04-contexto.md) |
 | T15 · P1 | Comparar un registro ONU vigente y un homónimo incompatible. Consultar GAFI con país incluido y excluido. Probar SUNAT con RUC válido e inválido. | Verificar alias y referencia ONU, separar riesgo territorial de sanción individual y verificar condición SUNAT sin confundir documento inválido con resultado vacío. | ONU, GAFI y SUNAT | Parcial, revisar GAFI | [b6bedce](qa/mot-01-identidad.md) |
 | T16 · P0 | Contrastar respuesta API, detalle, reporte y comparación histórica de los casos 04, 06, 07 y 08. | Mismos estados, motivos y totales explicables en todas las salidas. Conservar evidencia de ejecución y versiones. | Prueba de integración | Parcial, falta QA | [768e4f5](qa/mot-02-cobertura.md) |
+| T17 · P0 | Contrastar catálogo, registro y plan PE por tipo con y sin documento. | Clasificar los 75 códigos y cruzarlos con los 70 requisitos. | Catálogo | Base auditada, falta configuración de cliente | [Evidencia](qa/mot-02b-alcance.md) |
+| T18 · P0 | Alternar recomendada, exhaustiva y personalizada. | Mantener el valor predeterminado y la selección del cliente. Solicitudes de distinto alcance se distinguen por idempotencia. | API y portal | Pendiente | — |
+| T19 · P0 | Incluir FINRA para PE sin alterar país ni tipo. Probar documento extranjero coincidente en Colombia. | Ampliar solo fuentes autorizadas. Evitar consulta y cotejo con documento incompatible. | Planificador y conectores | Pendiente | — |
+| T20 · P0 | Previsualizar fuentes con DNI, RUC y datos insuficientes. | Presentar requisitos y omisiones por código antes de ejecutar. | API y portal | Pendiente | — |
+| T21 · P0 | Comparar selección, plan, ejecución y resultados. | Conciliar cantidades y motivos en detalle y PDF, incluida caché. | API y reportes | Pendiente | — |
+| T22 · P0 | Repetir en monitoreo con política o selección distinta. | Guardar alcance y evitar cierres por pérdida de cobertura o reutilización incompatible. | Monitoreo y caché | Pendiente | — |
+| T23 · P0 | Comparar modos con positivos, negativos y homónimos. | Medir precisión, omisiones, latencia p95, costo y fallos. Validar antes de ampliar el piloto. | QA | Pendiente | — |
 
 ## Medición
 
@@ -155,5 +169,6 @@ Actualizar el tablero y los casos afectados al cerrar cada sesión. Usar Pendien
 | 2026-12-29 · MOT-02 | `fix/source-coverage` · `1e13de0` | [147 pruebas .NET aisladas](qa/mot-02-cache.md). AM vuelve a consultar si la cobertura es incompatible. | Validar T05 en SQL y T16 en QA. Desarrollo continúa T12 y T13. |
 | 2026-12-29 · MOT-05 | `fix/source-coverage` · `d302372` | [148 pruebas .NET aisladas](qa/mot-05-apariciones.md). Siete apariciones, cinco publicaciones, un hecho. | Desarrollo continúa T12 y T14. Legal revisa retención. |
 | 2026-12-30 · MOT-04/05 | `fix/source-coverage` · `c91bd91` | [206 pruebas aisladas .NET y 34 de detalle](qa/mot-04-contexto.md). Denunciante y absolución pasan a revisión. | QA valida casos reales. Cuatro fallos previos de accesibilidad en notificaciones. Desarrollo continúa T09. |
+| 2026-12-30 · MOT-02B | `fix/source-coverage` · base `2151655` | [T17](qa/mot-02b-alcance.md). 64 códigos activos con implementación, 11 inactivos. Cuatro escenarios del planificador. | Producto valida alcance de Centenario. Desarrollo continúa T18–T20. |
 
 En cada nueva fila incluir fecha, ID, rama, commit o PR, pruebas ejecutadas y resultado, bloqueo, responsable propuesto y siguiente paso. Para trasladar cambios al repositorio corporativo registrar el parche o commit equivalente y verificar la base de destino. La actualización de `main` puede iniciar QA.
