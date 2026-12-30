@@ -2,7 +2,7 @@
 
 **Objetivo.** Poder justificar qué se consultó, a quién corresponde la evidencia, cómo se clasificó y qué limitaciones tuvo cada investigación. La prioridad es la fiabilidad del motor. Los ajustes visuales se limitan a reflejar estos cambios.
 
-**Próxima sesión.** Validar [T18–T20](qa/mot-02b-piloto.md) con migración y API corporativa. Validar [T21](qa/mot-02b-cobertura.md) con SQL y continuar T22 en monitoreo y caché. Mantener T09 antes de ampliar FTODELIST, T05 en SQL, T12 y T14 con casos etiquetados, T16, versión de QA y retención con Legal.
+**Próxima sesión.** Validar [T18–T20](qa/mot-02b-piloto.md) con migración y API corporativa. Validar [T21](qa/mot-02b-cobertura.md) y [T22](qa/mot-02b-monitoreo.md) con SQL y la migración de política. Continuar T23 con positivos, negativos, homónimos y costos por modalidad. Mantener T09 antes de ampliar FTODELIST, T05 en SQL, T12 y T14 con casos etiquetados, T16, versión de QA y retención con Legal.
 
 - [Tablero](#tablero) · [Pruebas](#pruebas) · [Medición](#medición) · [Bitácora](#bitácora)
 - [Matriz de 70 requisitos y controles por fuente](motor-fuentes.md) · [Arquitectura de búsqueda](arquitectura/busqueda.md)
@@ -140,7 +140,7 @@ Los ID T01–T16 corresponden a la hoja «Pruebas motor» del plan inicial. Las 
 | T19 · P0 | Incluir FINRA para PE sin alterar país ni tipo. Probar documento extranjero coincidente en Colombia. | Ampliar solo fuentes autorizadas. Evitar consulta y cotejo con documento incompatible. | Planificador y conectores | Pasa aislada, falta QA | [Piloto](qa/mot-02b-piloto.md) |
 | T20 · P0 | Previsualizar fuentes con DNI, RUC y datos insuficientes. | Presentar requisitos y omisiones por código antes de ejecutar. | API y portal | Pasa aislada, falta QA | [Piloto](qa/mot-02b-piloto.md) |
 | T21 · P0 | Comparar selección, plan, ejecución y resultados. | Conciliar cantidades y motivos en detalle y PDF, incluida caché. | API y reportes | Pasa aislada, falta QA | [3b1e791](qa/mot-02b-cobertura.md) |
-| T22 · P0 | Repetir en monitoreo con política o selección distinta. | Guardar alcance y evitar cierres por pérdida de cobertura o reutilización incompatible. | Monitoreo y caché | Pendiente | — |
+| T22 · P0 | Repetir en monitoreo con política o selección distinta. | Guardar alcance y evitar cierres por pérdida de cobertura o reutilización incompatible. | Monitoreo y caché | Pasa aislada, falta QA | [a946ee4](qa/mot-02b-monitoreo.md) |
 | T23 · P0 | Comparar modos con positivos, negativos y homónimos. | Medir precisión, omisiones, latencia p95, costo y fallos. Validar antes de ampliar el piloto. | QA | Pendiente | — |
 
 ## Medición
@@ -172,5 +172,6 @@ Actualizar el tablero y los casos afectados al cerrar cada sesión. Usar Pendien
 | 2026-12-30 · MOT-02B | `fix/source-coverage` · base `2151655` | [T17](qa/mot-02b-alcance.md). 64 códigos activos con implementación, 11 inactivos. Cuatro escenarios del planificador. | Producto valida alcance de Centenario. Desarrollo continúa T18–T20. |
 | 2026-12-30 · MOT-02B | `fix/source-coverage` · `4b9ba1e` y `2766ae4` | [T18–T20](qa/mot-02b-piloto.md). 239 controles .NET aislados y 52 del portal. | Validar migración, API y mensajes en entorno corporativo. Desarrollo continúa T21. |
 | 2026-12-30 · MOT-02B | `fix/source-coverage` · `3b1e791` | [T21](qa/mot-02b-cobertura.md). Pasan 242 controles .NET aislados y 36 del detalle. | QA debe validar API y SQL. Desarrollo continúa T22. |
+| 2026-12-30 · MOT-02B | `fix/source-coverage` · `a946ee4` | [T22](qa/mot-02b-monitoreo.md). Pasan 250 controles .NET aislados y 15 del portal. | QA debe validar migración, caché y monitoreo. Sigue T23. |
 
 En cada nueva fila incluir fecha, ID, rama, commit o PR, pruebas ejecutadas y resultado, bloqueo, responsable propuesto y siguiente paso. Para trasladar cambios al repositorio corporativo registrar el parche o commit equivalente y verificar la base de destino. La actualización de `main` puede iniciar QA.
