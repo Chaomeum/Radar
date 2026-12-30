@@ -41,6 +41,24 @@ public static class ReportLabels
 
     public static string Origin(ScreeningOrigin origin) => origin == ScreeningOrigin.Automatic ? "Automática (monitoreo periódico)" : "Manual";
 
+    public static string SearchIssue(string? code) => code switch
+    {
+        SearchErrorCodes.MissingTaxId => "Falta el documento requerido por la fuente.",
+        SearchErrorCodes.InvalidTaxId => "El documento no es válido para esta fuente.",
+        SearchErrorCodes.MissingCountry => "Falta el país del tercero.",
+        SearchErrorCodes.Cancelled => "La consulta fue cancelada.",
+        SearchErrorCodes.Expired or SearchErrorCodes.Timeout => "Se agotó el tiempo de consulta.",
+        SearchErrorCodes.SourceUnavailable => "No se pudo conectar con la fuente.",
+        SearchErrorCodes.ParseError => "No se pudo interpretar la respuesta.",
+        SearchErrorCodes.RateLimited => "La fuente limitó las solicitudes.",
+        SearchErrorCodes.AntiBotChallenge => "La fuente bloqueó la consulta automatizada.",
+        SearchErrorCodes.CaptchaRequired => "La fuente requiere resolver un captcha.",
+        SearchErrorCodes.ConsultantIdentityRequired => "La fuente requiere identificar al consultante.",
+        SearchErrorCodes.UnsupportedSource => "El servicio no admite esta fuente.",
+        SearchErrorCodes.WorkerError => "Ocurrió un error al ejecutar la consulta.",
+        _ => "Consulta sin resultado disponible.",
+    };
+
     public static string Search(SearchStatus status) => status switch
     {
         SearchStatus.Completed => "Completada",

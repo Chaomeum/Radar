@@ -1,6 +1,8 @@
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Tables;
 using MigraDoc.Rendering;
+using Radar.Api.Domain.Screening;
+using Radar.Api.Screening;
 using Radar.Contracts;
 
 namespace Radar.Api.Reports;
@@ -95,13 +97,29 @@ public static class ScreeningReportRenderer
         Pair(data, "Fecha y hora de la búsqueda", ReportLabels.Moment(model.RequestedAt));
         Pair(data, "Fecha y hora de término", ReportLabels.Moment(model.CompletedAt));
         Pair(data, "Tipo de búsqueda", ReportLabels.Origin(model.Origin));
-        Pair(data, "Listas y fuentes consultadas", string.Join("; ", model.Sources.Select(source => source.Name)));
+        Pair(data, "Alcance", model.Scope switch
+        {
+            SearchScope.Recommended => "Recomendada",
+            SearchScope.Exhaustive => "Exhaustiva",
+            SearchScope.Custom => "Personalizada",
+            _ => "Sin registro",
+        });
+        var counts = model.Coverage;
+        Pair(data, "Cobertura", counts.Selected is not null && counts.Excluded is not null
+            ? $"Elegidas {counts.Selected} · Excluidas {counts.Excluded} · Planificadas {counts.Planned}"
+            : $"Planificadas {counts.Planned} · Selección original sin registro");
+        Pair(data, "Completadas", $"Sin caché {counts.Fresh} · Desde caché {counts.Cached}");
+        Pair(data, "Otros estados", $"Omitidas {counts.Skipped} · Con error {counts.Failed} · Expiradas {counts.Expired} · Canceladas {counts.Cancelled} · En curso {counts.InProgress}");
+        if (counts.Reconciled == false)
+        {
+            Pair(data, "Revisar cobertura", "El total elegido difiere de la suma de fuentes planificadas y excluidas.");
+        }
 
         Heading(section, "Resultado");
         var result = NewTable(section, 4.6, 12.8);
         Pair(result, "Nivel de riesgo", model.RiskLevel == Domain.Screening.RiskLevel.None
             ? (model.RequiresReview ? "No concluyente" : "Sin hallazgos") : ReportLabels.Risk(model.RiskLevel), bold: true);
-        Pair(result, "Total de coincidencias", model.TotalMatches.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Pair(result, "Coincidencias observadas", model.TotalMatches.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (model.RequiresReview)
         {
             Pair(result, "Observación", "Evaluación pendiente de revisión. El nivel refleja únicamente los hallazgos disponibles. Consulta el detalle por fuente.");
@@ -111,13 +129,28 @@ public static class ScreeningReportRenderer
         var sources = NewGrid(section, [7.0, 3.6, 3.4, 3.4], ["Fuente", "Categoría", "Estado", "Coincidencias"]);
         foreach (var source in model.Sources)
         {
-            Row(sources, source.Name, source.Category, SourceStatus(source), source.MatchCount.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Row(sources, source.Name, source.Category, SourceStatus(source), Matches(source));
+        }
+
+        if (model.Exclusions.Count > 0)
+        {
+            Heading(section, "Fuentes excluidas");
+            var excluded = NewGrid(section, [5.0, 12.4], ["Código", "Motivo"]);
+            foreach (var item in model.Exclusions)
+            {
+                Row(excluded, item.Source, item.Reason switch
+                {
+                    NotApplicableReasons.SubjectTypeNotSupported => "Tipo de persona incompatible",
+                    NotApplicableReasons.CountryMismatch => "Restricción de país",
+                    _ => "Motivo pendiente de revisión",
+                });
+            }
         }
 
         Heading(section, "Hallazgos relevantes");
         if (model.RelevantFindings.Count == 0)
         {
-            Note(section, "No se encontraron hallazgos de severidad media o alta.");
+            Note(section, "No hay hallazgos de severidad media o alta en los resultados disponibles.");
         }
         else
         {
@@ -169,8 +202,12 @@ public static class ScreeningReportRenderer
 
         foreach (var source in model.Sources)
         {
-            Heading(section, $"{source.Name} · {SourceStatus(source)} · {source.MatchCount} coincidencia(s)");
-            if (source.ReviewNote is { } note)
+            Heading(section, $"{source.Name} · {SourceStatus(source)} · Coincidencias {Matches(source)}");
+            if (source.RetrievedAt is { } retrievedAt)
+            {
+                Note(section, $"Fecha de obtención · {ReportLabels.Moment(retrievedAt)}");
+            }
+            if (source.Status == SearchStatus.Completed && source.ReviewNote is { } note)
             {
                 Note(section, note);
             }
@@ -184,20 +221,31 @@ public static class ScreeningReportRenderer
                     Row(table, ReportLabels.Severity(finding.Severity), finding.FindingType, Describe(finding), ReportLabels.Dash(match));
                 }
             }
-            else if (!string.IsNullOrWhiteSpace(source.ErrorMessage))
+            else if (source.Status != SearchStatus.Completed)
             {
-                Note(section, $"La fuente no pudo responder: {source.ErrorMessage}");
+                Note(section, ReportLabels.SearchIssue(source.ErrorCode));
             }
             else if (source.ReviewNote is null)
             {
-                Note(section, source.Status == Domain.Screening.SearchStatus.Completed ? "Sin hallazgos." : "Sin resultados para esta fuente.");
+                Note(section, "Sin hallazgos.");
             }
         }
     }
 
-    private static string SourceStatus(ReportSourceSection source) =>
-        source.Status == Domain.Screening.SearchStatus.Completed && source.ReviewNote is not null
-            ? "Revisar" : ReportLabels.Search(source.Status);
+    private static string Matches(ReportSourceSection source) =>
+        source.RetrievedAt is null || source.Status != SearchStatus.Completed || (source.MatchCount == 0 && source.ReviewNote is not null)
+            ? "—" : source.MatchCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string SourceStatus(ReportSourceSection source)
+    {
+        if (source.Status != SearchStatus.Completed)
+        {
+            return source.ErrorCode == SearchErrorCodes.Cancelled ? "Cancelada" : ReportLabels.Search(source.Status);
+        }
+
+        var label = source.ReviewNote is null ? "Completada" : "Revisar";
+        return source.FromCache ? $"{label} · caché" : label;
+    }
 
     private static string Describe(ReportFinding finding) =>
         string.IsNullOrWhiteSpace(finding.Url) ? Clean(finding.Description) : $"{Clean(finding.Description)}\n{Truncate(finding.Url, 110)}";

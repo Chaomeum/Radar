@@ -11,6 +11,54 @@ public sealed class ScreeningReportBuilderTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 8, 15, 0, 0, TimeSpan.Zero);
 
+    [Fact]
+    public void t21_execution_states_reconcile_with_the_selection_and_preserve_cache_provenance()
+    {
+        var cached = Source("OFAC", 0) with { FromCache = true };
+        static SourceResultView Missing(string code, SearchStatus status, string error) =>
+            new(code, code, "Registry", status, false, error, null, null);
+        var results = Results(Source("FINRA", 0), cached,
+            Missing("SUNAT", SearchStatus.Skipped, SearchErrorCodes.InvalidTaxId),
+            Missing("C", SearchStatus.Failed, SearchErrorCodes.Cancelled),
+            Missing("D", SearchStatus.Expired, SearchErrorCodes.Expired),
+            Missing("E", SearchStatus.Failed, SearchErrorCodes.SourceUnavailable)) with
+        {
+            SelectedCount = 8, Scope = SearchScope.Custom,
+            NotApplicable = [new("SECOP", NotApplicableReasons.CountryMismatch), new("FBI", NotApplicableReasons.SubjectTypeNotSupported)],
+        };
+        var screening = Screening(ScreeningOrigin.Manual) with
+        {
+            Scope = results.Scope, SelectedCount = results.SelectedCount, NotApplicable = results.NotApplicable,
+            Searches = [.. results.Subjects[0].Sources.Select(s => new SearchView(Guid.NewGuid(), s.Source, s.Status, s.FromCache,
+                0, null, s.ErrorCode, null, null, null, "Http", null, Now, null, null, []))],
+        };
+        var model = ScreeningReportBuilder.Build(screening, results, null, Now);
+        Assert.Equal(new ScreeningCoverage(8, 2, 1, 1, 1, 1, 1, 1, 0), model.Coverage);
+        Assert.Equal(screening.Coverage, results.Coverage);
+        Assert.Equal(results.Coverage, model.Coverage);
+        Assert.True(model.Coverage.Reconciled);
+        Assert.True(model.RequiresReview);
+        Assert.Equal(6, model.Coverage.Planned);
+        Assert.Equal(Now, Assert.Single(model.Sources, source => source.FromCache).RetrievedAt);
+        Assert.Equal(SearchScope.Custom, model.Scope);
+        Assert.Equal(2, model.Exclusions.Count);
+        Assert.NotEmpty(ScreeningReportRenderer.Render(model));
+    }
+
+    [Fact]
+    public void t21_unknown_historical_selection_is_distinct_from_a_mismatched_total()
+    {
+        var legacy = Screening(ScreeningOrigin.Manual);
+        var results = Results(Source("OFAC", 0));
+        Assert.Null(ScreeningReportBuilder.Build(legacy, results, null, Now).Coverage.Reconciled);
+        var inconsistent = ScreeningReportBuilder.Build(legacy with { SelectedCount = 2, NotApplicable = [] }, results, null, Now);
+        Assert.False(inconsistent.Coverage.Reconciled);
+        Assert.True(inconsistent.RequiresReview);
+        var pending = ScreeningCoverage.Count(2, 0, [(SearchStatus.Pending, false, null), (SearchStatus.Running, false, null)]);
+        Assert.Equal(2, pending.InProgress);
+        Assert.Equal(0, pending.Fresh);
+    }
+
     [Theory]
     [InlineData(SearchStatus.Skipped)]
     [InlineData(SearchStatus.Expired)]

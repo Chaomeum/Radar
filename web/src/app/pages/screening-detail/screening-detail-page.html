@@ -80,20 +80,16 @@
     <app-coverage-note [items]="searchesByOutcome()" />
   }
 
-  <app-applicability-note
-    [selectedCount]="s.selectedCount"
-    [notApplicable]="s.notApplicable"
-    [searches]="s.searches"
-  />
+  <app-applicability-note [screening]="s" />
 
   @if (searchesByOutcome().length) {
     <details class="summary-block">
-      <summary>Resumen de fuentes consultadas ({{ searchesByOutcome().length }})</summary>
+      <summary>Resumen de fuentes planificadas ({{ searchesByOutcome().length }})</summary>
       <div class="table-wrap">
-        <table class="grid" aria-label="Fuentes consultadas">
+        <table class="grid" aria-label="Fuentes planificadas">
           <thead>
             <tr>
-              <th scope="col">Fuente consultada</th>
+              <th scope="col">Fuente</th>
               <th scope="col">Tipo</th>
               <th scope="col">Coincidencias</th>
               <th scope="col">Enlace</th>
@@ -123,15 +119,14 @@
                     }
                   } @else {
                     <span class="badge" [class]="searchTone(item.search.status)">{{
-                      searchLabel(item.search.status)
+                      item.search.errorCode === 'Cancelled'
+                        ? 'Cancelada'
+                        : searchLabel(item.search.status)
                     }}</span>
                   }
                   @if (item.search.fromCache) {
-                    <span
-                      class="muted small"
-                      title="Resultado reutilizado de una búsqueda reciente"
-                    >
-                      · caché</span
+                    <span class="muted small"
+                      >· caché · {{ item.outcome?.result?.retrievedAt | fecha }}</span
                     >
                   }
                 </td>
@@ -202,7 +197,9 @@
             }
             @if (item.search.status !== 'Completed') {
               <span class="badge" [class]="searchTone(item.search.status)">{{
-                searchLabel(item.search.status)
+                item.search.errorCode === 'Cancelled'
+                  ? 'Cancelada'
+                  : searchLabel(item.search.status)
               }}</span>
             }
           </summary>

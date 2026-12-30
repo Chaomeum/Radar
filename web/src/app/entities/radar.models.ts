@@ -322,7 +322,22 @@ export interface SearchStep {
   detail: string | null;
 }
 
+export interface ScreeningCoverage {
+  selected?: number | null;
+  excluded?: number | null;
+  planned: number;
+  fresh: number;
+  cached: number;
+  skipped: number;
+  failed: number;
+  expired: number;
+  cancelled: number;
+  inProgress: number;
+  reconciled?: boolean | null;
+}
+
 export interface Screening {
+  coverage?: ScreeningCoverage;
   scope?: SearchScope | null;
   id: string;
   status: ScreeningStatus;
@@ -413,6 +428,10 @@ export interface SubjectResults {
 }
 
 export interface ScreeningResults {
+  scope?: SearchScope | null;
+  selectedCount?: number | null;
+  notApplicable?: NotApplicableSource[] | null;
+  coverage?: ScreeningCoverage;
   screeningId: string;
   status: ScreeningStatus;
   subjects: SubjectResults[];

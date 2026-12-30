@@ -36,6 +36,7 @@ export function coverage(screening: Screening | null, subject: SubjectResults | 
     return { search, outcome, review: subject ? reviewNote(outcome) : null };
   });
   const requiresReview =
+    screening?.coverage?.reconciled === false ||
     screening?.status === 'CompletedWithErrors' ||
     !items.length ||
     items.some((item) => item.search.status !== 'Completed' || item.review !== null);
@@ -63,7 +64,13 @@ export function coverage(screening: Screening | null, subject: SubjectResults | 
           @if (item.review; as note) {
             <li>
               {{ item.outcome?.sourceName ?? item.search.source }} ·
-              {{ item.search.status === 'Completed' ? note : statuses[item.search.status].label }}
+              {{
+                item.search.errorCode === 'Cancelled'
+                  ? 'Cancelada'
+                  : item.search.status === 'Completed'
+                    ? note
+                    : statuses[item.search.status].label
+              }}
             </li>
           }
         }

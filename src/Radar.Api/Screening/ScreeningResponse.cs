@@ -20,4 +20,8 @@ public sealed record ScreeningResponse(
     ScreeningOrigin Origin = ScreeningOrigin.Manual,
     int? SelectedCount = null,
     IReadOnlyList<NotApplicableSource>? NotApplicable = null,
-    string? Scope = null);
+    string? Scope = null)
+{
+    public ScreeningCoverage Coverage => ScreeningCoverage.Count(SelectedCount, NotApplicable?.Count,
+        Searches.Select(s => (s.Status, s.FromCache, s.ErrorCode)));
+}

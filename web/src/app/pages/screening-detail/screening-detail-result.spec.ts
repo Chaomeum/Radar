@@ -40,13 +40,35 @@ describe('ScreeningDetailPage · resultado de la búsqueda', () => {
     url: null,
   };
 
-  const open = async (reviewCode: string | null = null, high = true, partial = false) => {
+  const open = async (
+    reviewCode: string | null = null,
+    high = true,
+    partial = false,
+    cached = false,
+  ) => {
     const fixture = TestBed.createComponent(ScreeningDetailPage);
     fixture.componentRef.setInput('id', 'abc');
     fixture.detectChanges();
     controller.match('/api/v1/risk-categories').forEach((r) => r.flush([]));
     controller.expectOne('/api/v1/screenings/abc').flush({
       id: 'abc',
+      ...(cached
+        ? {
+            coverage: {
+              selected: 2,
+              excluded: 0,
+              planned: 1,
+              fresh: 0,
+              cached: 1,
+              skipped: 0,
+              failed: 0,
+              expired: 0,
+              cancelled: 0,
+              inProgress: 0,
+              reconciled: false,
+            },
+          }
+        : {}),
       status: 'Completed',
       requestedAt: '2026-01-01T00:00:00Z',
       subject: { id: 's', type: 'Company', name: 'ACME', country: 'PE', taxId: null },
@@ -54,6 +76,7 @@ describe('ScreeningDetailPage · resultado de la búsqueda', () => {
         {
           id: 'q1',
           source: 'MEDIA',
+          fromCache: cached,
           status: 'Completed',
           executionProfile: 'Dotnet',
           steps: [{ name: 'Query', state: 'Done', at: null, detail: null }],
@@ -98,6 +121,15 @@ describe('ScreeningDetailPage · resultado de la búsqueda', () => {
     fixture.detectChanges();
     return fixture;
   };
+
+  it('muestra la fecha de caché y advierte cuando falta una fuente elegida', async () => {
+    const page = (await open(null, false, false, true)).nativeElement as HTMLElement;
+    expect(page.querySelector('.risk')?.textContent).toContain('No concluyente');
+    expect(page.textContent).toContain('El total elegido');
+    expect(page.querySelector('.summary-block')?.textContent).toMatch(
+      /caché\s*·\s*\d{2}\/\d{2}\/\d{4}/,
+    );
+  });
 
   it.each([
     ['VerifySubjectType', 'Verifica el tipo de sujeto'],

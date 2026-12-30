@@ -23,6 +23,8 @@ public static class ScreeningReportBuilder
             : null;
         var sections = subject.Sources.Select(source => Section(source, priorNews)).ToList();
 
+        var coverage = ScreeningCoverage.Count(screening.SelectedCount, screening.NotApplicable?.Count,
+            subject.Sources.Select(s => (s.Status, s.FromCache, s.ErrorCode)));
         var all = sections.SelectMany(section => section.Findings).ToList();
         var relevant = all
             .Where(finding => Severities.Rank(finding.Severity) >= 2)
@@ -35,6 +37,7 @@ public static class ScreeningReportBuilder
         ReportComparison? comparison = null;
         if (screening.Origin == ScreeningOrigin.Automatic && screening.Status == ScreeningStatus.Completed &&
             previous?.Status == ScreeningStatus.Completed && previous.Subjects.FirstOrDefault() is { } before &&
+            coverage.Reconciled != false && previous.Coverage.Reconciled != false &&
             sections.Count > 0 && sections.All(section => section.ReviewNote is null) &&
             before.Sources.All(source => source.ReviewCode is null) &&
             before.Sources.Select(source => source.Source).ToHashSet(StringComparer.Ordinal).SetEquals(sections.Select(section => section.Code)))
@@ -70,7 +73,10 @@ public static class ScreeningReportBuilder
             generatedAt,
             sections,
             relevant,
-            comparison);
+            comparison,
+            screening.Scope,
+            coverage,
+            screening.NotApplicable ?? []);
     }
 
     private static string? NewsReview(ResultView previous, ResultView current)
@@ -129,6 +135,9 @@ public static class ScreeningReportBuilder
                     finding.MatchedDocument,
                     finding.EventDate,
                     finding.Url))],
-            ReportLabels.ReviewNote(review));
+            ReportLabels.ReviewNote(review),
+            source.FromCache,
+            source.Result?.RetrievedAt,
+            source.ErrorCode);
     }
 }

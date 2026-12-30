@@ -11,4 +11,7 @@ public sealed record ReportSourceSection(
     int MatchCount,
     string? ErrorMessage,
     IReadOnlyList<ReportFinding> Findings,
-    string? ReviewNote = null);
+    string? ReviewNote = null,
+    bool FromCache = false,
+    DateTimeOffset? RetrievedAt = null,
+    string? ErrorCode = null);

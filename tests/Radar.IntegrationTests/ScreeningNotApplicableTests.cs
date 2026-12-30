@@ -88,6 +88,17 @@ public sealed class ScreeningNotApplicableTests(RadarFixture fixture)
 
         Assert.Equal(2, detail.GetProperty("selectedCount").GetInt32());
         Assert.Equal(1, detail.GetProperty("searches").GetArrayLength());
+        using var results = await client.SendAsync(Screenings.Get(caller.Application, caller.Tenant, $"/api/v1/screenings/{id}/results"));
+        Assert.Equal(HttpStatusCode.OK, results.StatusCode);
+        var body = await results.Content.ReadFromJsonAsync<JsonElement>();
+        foreach (var coverage in new[] { detail.GetProperty("coverage"), body.GetProperty("coverage") })
+        {
+            Assert.Equal(2, coverage.GetProperty("selected").GetInt32());
+            Assert.Equal(1, coverage.GetProperty("excluded").GetInt32());
+            Assert.Equal(1, coverage.GetProperty("planned").GetInt32());
+            Assert.True(coverage.GetProperty("reconciled").GetBoolean());
+        }
+
         var excluded = Assert.Single(detail.GetProperty("notApplicable").EnumerateArray());
         Assert.Equal("SUNAT", excluded.GetProperty("source").GetString());
         Assert.Equal("SubjectTypeNotSupported", excluded.GetProperty("reason").GetString());

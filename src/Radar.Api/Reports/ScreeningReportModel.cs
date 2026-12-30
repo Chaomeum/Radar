@@ -1,4 +1,5 @@
 using Radar.Api.Domain.Screening;
+using Radar.Api.Screening;
 using Radar.Contracts;
 
 namespace Radar.Api.Reports;
@@ -21,8 +22,11 @@ public sealed record ScreeningReportModel(
     DateTimeOffset GeneratedAt,
     IReadOnlyList<ReportSourceSection> Sources,
     IReadOnlyList<ReportFinding> RelevantFindings,
-    ReportComparison? Comparison)
+    ReportComparison? Comparison,
+    string? Scope,
+    ScreeningCoverage Coverage,
+    IReadOnlyList<NotApplicableSource> Exclusions)
 {
-    public bool RequiresReview => Status != ScreeningStatus.Completed || Sources.Count == 0 ||
+    public bool RequiresReview => Coverage.Reconciled == false || Status != ScreeningStatus.Completed || Sources.Count == 0 ||
         Sources.Any(source => source.ReviewNote is not null || source.Status != SearchStatus.Completed);
 }

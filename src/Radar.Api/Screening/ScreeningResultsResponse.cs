@@ -11,4 +11,11 @@ public sealed record ScreeningResultsResponse(
     string? ExternalReference,
     DateTimeOffset RequestedAt,
     DateTimeOffset? CompletedAt,
-    IReadOnlyList<SubjectResultsView> Subjects);
+    IReadOnlyList<SubjectResultsView> Subjects,
+    int? SelectedCount = null,
+    IReadOnlyList<NotApplicableSource>? NotApplicable = null,
+    string? Scope = null)
+{
+    public ScreeningCoverage Coverage => ScreeningCoverage.Count(SelectedCount, NotApplicable?.Count,
+        Subjects.SelectMany(subject => subject.Sources).Select(s => (s.Status, s.FromCache, s.ErrorCode)));
+}

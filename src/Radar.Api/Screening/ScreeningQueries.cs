@@ -194,7 +194,8 @@ public sealed class ScreeningQueries(RadarDbContext db, RequestContext context, 
                 subject.TaxIdType));
         }
 
-        return new ScreeningResultsResponse(screening.Id, screening.Status, screening.ExternalReference, screening.RequestedAt, screening.CompletedAt, subjects);
+        return new ScreeningResultsResponse(screening.Id, screening.Status, screening.ExternalReference, screening.RequestedAt, screening.CompletedAt, subjects,
+            screening.SelectedCount, NotApplicableSource.FromJson(screening.NotApplicableJson), screening.SearchScope);
     }
 
     private async Task<ScreeningRequest> LoadAsync(Guid id, CancellationToken cancellationToken) =>

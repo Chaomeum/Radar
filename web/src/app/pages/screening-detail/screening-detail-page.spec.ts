@@ -52,6 +52,19 @@ describe('ScreeningDetailPage', () => {
         { id: 'b', source: 'OFAC', status: 'Failed' },
       ],
       selectedCount: 4,
+      coverage: {
+        selected: 4,
+        excluded: 2,
+        planned: 2,
+        fresh: 0,
+        cached: 0,
+        skipped: 0,
+        failed: 1,
+        expired: 0,
+        cancelled: 0,
+        inProgress: 1,
+        reconciled: true,
+      },
       notApplicable: [
         { source: 'SUNAT', reason: 'SubjectTypeNotSupported' },
         { source: 'RUES', reason: 'CountryMismatch' },
@@ -61,9 +74,11 @@ describe('ScreeningDetailPage', () => {
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
-    expect(
-      root.querySelector('app-applicability-note p')!.textContent!.replace(/\s+/g, ' '),
-    ).toContain('4 elegidas: 2 consultadas (1 falló), 2 no aplican (tipo de persona o país).');
+    const summary = root.querySelector('app-applicability-note')!.textContent!.replace(/\s+/g, ' ');
+    expect(summary).toContain('Elegidas 4 · Excluidas 2 · Planificadas 2');
+    expect(summary).toContain('Sin caché 0 · Desde caché 0');
+    expect(summary).toContain('Con error 1');
+    expect(summary).toContain('En curso 1');
     const items = [...root.querySelectorAll('app-applicability-note li')].map((li) =>
       li.textContent!.trim(),
     );
