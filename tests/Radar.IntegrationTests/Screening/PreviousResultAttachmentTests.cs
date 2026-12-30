@@ -26,6 +26,29 @@ public sealed class PreviousResultAttachmentTests(RadarFixture fixture)
     private const string Am = "AM";
 
     [Fact]
+    public async Task t22_scope_change_rejects_both_an_unexpired_cache_hit_and_a_previous_payload()
+    {
+        await using var factory = WithMode(ReuseMode.On);
+        var caller = await SeedAsync("prev-scope");
+        var first = await ScreenAsync(factory, caller, searchScope: SearchScope.Exhaustive);
+        var request = await RequestAsync(first, Am);
+        var settings = request.Source.Settings!.Value;
+        var coverageKey = NewsCoverageKey.Compute(settings, request.RiskTaxonomy!);
+        var payload = JsonSerializer.SerializeToElement(new { coverageKey, isPartial = false, settings }, ContractJson.Options);
+        var original = await CompleteAsync(first, "historical", payload: payload);
+
+        var same = await ScreenAsync(factory, caller, searchScope: SearchScope.Exhaustive);
+        Assert.Equal(original, (await AmSearchAsync(same)).ResultId);
+        var changed = await ScreenAsync(factory, caller);
+        Assert.NotEqual(original, (await AmSearchAsync(changed)).ResultId);
+        Assert.True(await HasSearchAsync(changed, Am));
+        Assert.Null(await PreviousAsync(changed, Am));
+
+        var monitoring = await ScreenAsync(factory, caller, refresh: true, origin: ScreeningOrigin.Automatic);
+        Assert.Null(await PreviousAsync(monitoring, Am));
+    }
+
+    [Fact]
     public async Task with_the_mode_off_no_previous_result_is_attached()
     {
         var caller = await SeedAsync("prev-off");
@@ -266,7 +289,8 @@ public sealed class PreviousResultAttachmentTests(RadarFixture fixture)
         WebApplicationFactory<Program> factory,
         (string Application, string Tenant, Guid ApplicationId, Guid TenantId) caller,
         bool refresh = false,
-        ScreeningOrigin origin = ScreeningOrigin.Manual)
+        ScreeningOrigin origin = ScreeningOrigin.Manual,
+        string searchScope = SearchScope.Recommended)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<RequestContext>();
@@ -277,6 +301,7 @@ public sealed class PreviousResultAttachmentTests(RadarFixture fixture)
             {
                 ExternalReference = $"previous-{Guid.NewGuid():N}",
                 Refresh = refresh,
+                Scope = searchScope,
                 Subject = new ScreeningSubjectInput { Name = "Previous Result SAC", Type = SubjectType.Company, Country = "PE", TaxId = "20100070970" },
             },
             idempotencyKey: null,

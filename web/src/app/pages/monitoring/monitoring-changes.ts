@@ -81,11 +81,16 @@ const KINDS: Record<SupplierChangeKind, { label: string; tone: Tone }> = {
                   </td>
                   <td>
                     <span class="badge" [class]="kindTone(change)">{{ kindLabel(change) }}</span>
+                    @if (change.errorCode === 'COVERAGE_NOT_COMPARABLE') {
+                      <p>Cobertura no comparable. No se infieren cierres.</p>
+                    }
                   </td>
                   <td>{{ risk(change.previousRiskLevel) }}</td>
                   <td>{{ risk(change.riskLevel) }}</td>
                   <td>{{ change.newCount }}</td>
-                  <td>{{ change.resolvedCount }}</td>
+                  <td>
+                    {{ change.errorCode === 'COVERAGE_NOT_COMPARABLE' ? '—' : change.resolvedCount }}
+                  </td>
                   <td>{{ change.severityIncreasedCount }}</td>
                   <td>
                     @if (change.screeningId; as id) {
@@ -140,6 +145,9 @@ export class MonitoringChanges {
   }
 
   protected kindLabel(change: SupplierChange): string {
+    if (change.kind === 'Baseline' && change.errorCode === 'COVERAGE_NOT_COMPARABLE') {
+      return 'Nueva referencia';
+    }
     return KINDS[change.kind].label;
   }
 

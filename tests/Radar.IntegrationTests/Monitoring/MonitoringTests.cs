@@ -10,6 +10,34 @@ namespace Radar.IntegrationTests.Monitoring;
 public sealed class MonitoringTests(RadarFixture fixture)
 {
     [Fact]
+    public async Task t22_legacy_policy_cannot_resolve_a_previous_finding()
+    {
+        var a = await fixture.SeedTenantAsync("mon-policy");
+        using var client = fixture.Factory.CreateClient();
+        await MonitoringTestData.CreateSuppliersAsync(client, a.Application, a.Tenant, 1);
+        await MonitoringTestData.EnableAsync(client, a.Application, a.Tenant, notifyOnlyOnChanges: false);
+        var tenantId = await MonitoringTestData.TenantIdAsync(fixture, a.Tenant);
+        var scheduler = MonitoringTestData.NewScheduler(fixture);
+        async Task RunAsync(string[] findings)
+        {
+            using var response = await client.SendAsync(SupplierRequests.Json(HttpMethod.Post, a.Application, a.Tenant, "/api/v1/monitoring/runs", new { }));
+            Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+            await MonitoringTestData.CompletePendingAsync(fixture, tenantId, _ => findings);
+            await scheduler.RunOnceAsync(CancellationToken.None);
+        }
+
+        await RunAsync(["Listed"]);
+        await MonitoringTestData.ExecuteAsync(fixture, "UPDATE radar.screening_requests SET policy_key = NULL WHERE tenant_id = @t", ("@t", tenantId));
+        await MonitoringTestData.ExecuteAsync(fixture, "UPDATE radar.monitoring_runs SET started_at = DATEADD(DAY, -1, started_at) WHERE tenant_id = @t", ("@t", tenantId));
+        await RunAsync([]);
+        Assert.Equal(1, await fixture.ScalarAsync<int>(
+            """
+            SELECT COUNT(*) FROM radar.supplier_changes WHERE tenant_id = @t AND previous_screening_id IS NOT NULL
+                AND change_kind = N'Baseline' AND error_code = N'COVERAGE_NOT_COMPARABLE' AND resolved_count = 0
+            """, ("@t", tenantId)));
+    }
+
+    [Fact]
     public async Task two_schedulers_start_a_due_run_once()
     {
         var a = await fixture.SeedTenantAsync("mon-two");

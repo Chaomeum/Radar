@@ -161,6 +161,11 @@ public static class ScreeningReportRenderer
             }
         }
 
+        if (model.IncompatibleComparison)
+        {
+            Note(section, "No se pudo verificar una consulta nueva con el mismo alcance y reglas. No se infieren cierres de hallazgos anteriores.");
+        }
+
         if (model.Comparison is { } comparison)
         {
             Heading(section, "Cambios frente a la búsqueda anterior");

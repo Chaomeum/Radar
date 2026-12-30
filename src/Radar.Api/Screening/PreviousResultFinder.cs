@@ -28,6 +28,7 @@ public sealed partial class PreviousResultFinder(RadarDbContext db, IOptions<Pre
     /// <param name="sources">The sources whose searches will run.</param>
     /// <param name="origin">Who starts the screening: a refresh asked by a person or an application attaches nothing.</param>
     /// <param name="refresh">Whether the screening skips the cache.</param>
+    /// <param name="policyKey">Effective screening policy required for reuse.</param>
     /// <param name="now">The time of the screening.</param>
     /// <param name="cancellationToken">Cancels the lookup.</param>
     public async Task<IReadOnlyDictionary<Guid, PreviousResultDescriptor>> FindAsync(
@@ -36,6 +37,7 @@ public sealed partial class PreviousResultFinder(RadarDbContext db, IOptions<Pre
         IEnumerable<Source> sources,
         ScreeningOrigin origin,
         bool refresh,
+        string policyKey,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
@@ -53,7 +55,7 @@ public sealed partial class PreviousResultFinder(RadarDbContext db, IOptions<Pre
         {
             try
             {
-                if (await FindOneAsync(tenantId, subjectId, source, settings, now, cancellationToken) is { } previous)
+                if (await FindOneAsync(tenantId, subjectId, source, settings, policyKey, now, cancellationToken) is { } previous)
                 {
                     found[source.Id] = previous;
                 }
@@ -67,7 +69,7 @@ public sealed partial class PreviousResultFinder(RadarDbContext db, IOptions<Pre
         return found;
     }
 
-    private async Task<PreviousResultDescriptor?> FindOneAsync(Guid tenantId, Guid subjectId, Source source, PreviousResultOptions settings, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<PreviousResultDescriptor?> FindOneAsync(Guid tenantId, Guid subjectId, Source source, PreviousResultOptions settings, string policyKey, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var maxDays = Math.Clamp(SourceSettings.Parse(source.Settings).GetInt(MaxDaysSetting, 0), 0, MaxDaysLimit);
         if (maxDays == 0)
@@ -87,9 +89,15 @@ public sealed partial class PreviousResultFinder(RadarDbContext db, IOptions<Pre
                 && result.RetrievedAt >= since)
             .OrderByDescending(result => result.RetrievedAt)
             // A payload with more characters than bytes allowed is never read: each character takes at least one UTF-8 byte.
-            .Select(result => new { result.RetrievedAt, result.PayloadSchemaVersion, Payload = result.Payload.Length <= maxBytes ? result.Payload : null })
+            .Select(result => new
+            {
+                result.RetrievedAt, result.PayloadSchemaVersion,
+                Compatible = db.SourceSearches.Any(search => search.Id == result.SourceSearchId &&
+                    db.ScreeningRequests.Any(request => request.Id == search.ScreeningRequestId && request.PolicyKey == policyKey)),
+                Payload = result.Payload.Length <= maxBytes ? result.Payload : null,
+            })
             .FirstOrDefaultAsync(cancellationToken);
-        if (latest is null)
+        if (latest is null || !latest.Compatible)
         {
             return null;
         }

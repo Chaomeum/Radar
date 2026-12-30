@@ -18,7 +18,10 @@ public static class ScreeningReportBuilder
         ArgumentNullException.ThrowIfNull(results);
         var subject = results.Subjects.FirstOrDefault() ?? throw new InvalidOperationException($"The screening {screening.Id} has no subject.");
 
-        var priorNews = screening.Origin == ScreeningOrigin.Automatic
+        var incompatible = screening.Origin == ScreeningOrigin.Automatic && previous is not null &&
+            (!ScreeningPolicy.Matches(previous.PolicyKey, results.PolicyKey) ||
+                subject.Sources.Any(s => s.FromCache) || previous.Subjects.Any(prior => prior.Sources.Any(s => s.FromCache)));
+        var priorNews = !incompatible && screening.Origin == ScreeningOrigin.Automatic
             ? previous?.Subjects.FirstOrDefault()?.Sources.FirstOrDefault(s => s.Source == NewsCoverage.SourceCode)?.Result
             : null;
         var sections = subject.Sources.Select(source => Section(source, priorNews)).ToList();
@@ -35,7 +38,7 @@ public static class ScreeningReportBuilder
         var matches = sections.Sum(section => section.MatchCount);
 
         ReportComparison? comparison = null;
-        if (screening.Origin == ScreeningOrigin.Automatic && screening.Status == ScreeningStatus.Completed &&
+        if (!incompatible && screening.Origin == ScreeningOrigin.Automatic && screening.Status == ScreeningStatus.Completed &&
             previous?.Status == ScreeningStatus.Completed && previous.Subjects.FirstOrDefault() is { } before &&
             coverage.Reconciled != false && previous.Coverage.Reconciled != false &&
             sections.Count > 0 && sections.All(section => section.ReviewNote is null) &&
@@ -76,7 +79,10 @@ public static class ScreeningReportBuilder
             comparison,
             screening.Scope,
             coverage,
-            screening.NotApplicable ?? []);
+            screening.NotApplicable ?? [])
+        {
+            IncompatibleComparison = incompatible,
+        };
     }
 
     private static string? NewsReview(ResultView previous, ResultView current)

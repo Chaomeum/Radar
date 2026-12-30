@@ -1,5 +1,6 @@
 using Radar.Api.Domain.Monitoring;
 using Radar.Api.Domain.Screening;
+using Radar.Api.Screening;
 using Radar.Contracts;
 
 namespace Radar.Api.Monitoring;
@@ -7,6 +8,26 @@ namespace Radar.Api.Monitoring;
 /// <summary>Compares the findings of two screenings of the same supplier.</summary>
 public static class FindingsDiff
 {
+    internal static FindingsDiffResult ForMonitoring(FindingsSnapshot previous, FindingsSnapshot current,
+        string? previousPolicy, string? currentPolicy)
+    {
+        var comparable = ScreeningPolicy.Matches(previousPolicy, currentPolicy) &&
+            previous.AnsweredSources.SetEquals(current.AnsweredSources) &&
+            previous.PartialSources is not { Count: > 0 } && current.PartialSources is not { Count: > 0 };
+        var diff = Compare(previous, current, comparable);
+        if (comparable)
+        {
+            return diff;
+        }
+
+        // Keep positive signals even when there is no reliable baseline for removal.
+        return diff with
+        {
+            Kind = diff.Kind == SupplierChangeKind.Unchanged ? SupplierChangeKind.Baseline : diff.Kind,
+            IncompatibleCoverage = true,
+        };
+    }
+
     /// <summary>
     /// Only complete, non-news responses can resolve a missing finding. A source that failed
     /// this time does not make every finding disappear. When the previous screening had no findings (of the sources that answered now)
@@ -15,7 +36,10 @@ public static class FindingsDiff
     /// <param name="previous">The previous screening.</param>
     /// <param name="current">The screening of the run.</param>
     /// <returns>The classification and the changed findings.</returns>
-    public static FindingsDiffResult Compare(FindingsSnapshot previous, FindingsSnapshot current)
+    public static FindingsDiffResult Compare(FindingsSnapshot previous, FindingsSnapshot current) =>
+        Compare(previous, current, true);
+
+    private static FindingsDiffResult Compare(FindingsSnapshot previous, FindingsSnapshot current, bool allowResolution)
     {
         ArgumentNullException.ThrowIfNull(previous);
         ArgumentNullException.ThrowIfNull(current);
@@ -24,7 +48,7 @@ public static class FindingsDiff
 
         var added = now.Where(pair => !before.ContainsKey(pair.Key)).Select(pair => pair.Value).ToList();
         var removed = before
-            .Where(pair => pair.Value.Source != NewsCoverage.SourceCode &&
+            .Where(pair => allowResolution && pair.Value.Source != NewsCoverage.SourceCode &&
                 !now.ContainsKey(pair.Key) && current.PartialSources?.Contains(pair.Value.Source) != true)
             .Select(pair => pair.Value)
             .ToList();

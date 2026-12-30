@@ -122,4 +122,36 @@ public sealed class FindingsDiffTests
         Assert.NotEqual(one, byUrl);
         Assert.Equal(16, one.Length);
     }
+
+    [Theory]
+    [InlineData("A", "B")]
+    [InlineData(null, null)]
+    [InlineData(null, "B")]
+    public void incompatible_policies_keep_new_and_worse_signals_but_never_resolve(string? previous, string? current)
+    {
+        var before = Snapshot(null, Fact("missing", "High"), Fact("kept", "Low"));
+        var after = Snapshot(null, Fact("kept", "High"), Fact("new", "Medium"));
+        var diff = FindingsDiff.ForMonitoring(before, after, previous, current);
+        Assert.True(diff.IncompatibleCoverage);
+        Assert.Equal(0, diff.ResolvedCount);
+        Assert.Equal(1, diff.NewCount);
+        Assert.Equal(1, diff.SeverityIncreasedCount);
+        Assert.Equal(SupplierChangeKind.Changed, diff.Kind);
+    }
+
+    [Fact]
+    public void losing_a_source_establishes_a_new_baseline_even_when_another_source_answered()
+    {
+        var before = Snapshot(new HashSet<string> { "OFAC", "FINRA" }, Fact("missing", "High"));
+        var diff = FindingsDiff.ForMonitoring(before, Snapshot(), "A", "A");
+        Assert.True(diff.IncompatibleCoverage);
+        Assert.Equal(SupplierChangeKind.Baseline, diff.Kind);
+        Assert.Equal(0, diff.ResolvedCount);
+        var partial = Snapshot(before.AnsweredSources) with { PartialSources = Ofac };
+        Assert.True(FindingsDiff.ForMonitoring(before, partial, "A", "A").IncompatibleCoverage);
+        Assert.True(FindingsDiff.ForMonitoring(partial, before, "A", "A").IncompatibleCoverage);
+        var complete = FindingsDiff.ForMonitoring(before, Snapshot(before.AnsweredSources), "A", "A");
+        Assert.False(complete.IncompatibleCoverage);
+        Assert.Equal(1, complete.ResolvedCount);
+    }
 }

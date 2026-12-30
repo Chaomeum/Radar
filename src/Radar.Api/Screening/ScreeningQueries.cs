@@ -195,7 +195,10 @@ public sealed class ScreeningQueries(RadarDbContext db, RequestContext context, 
         }
 
         return new ScreeningResultsResponse(screening.Id, screening.Status, screening.ExternalReference, screening.RequestedAt, screening.CompletedAt, subjects,
-            screening.SelectedCount, NotApplicableSource.FromJson(screening.NotApplicableJson), screening.SearchScope);
+            screening.SelectedCount, NotApplicableSource.FromJson(screening.NotApplicableJson), screening.SearchScope)
+        {
+            PolicyKey = screening.PolicyKey,
+        };
     }
 
     private async Task<ScreeningRequest> LoadAsync(Guid id, CancellationToken cancellationToken) =>

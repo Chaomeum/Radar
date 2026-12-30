@@ -79,18 +79,18 @@ public sealed partial class ScreeningService(RadarDbContext db, RequestContext c
         var candidates = SourceSelection.Resolve(selection, input.Sources);
 
         var (subject, isNewSubject) = await FindOrAddSubjectAsync(input, tenantId, now, cancellationToken);
+        var taxonomy = candidates.Any(UsesRiskTaxonomy) ? await LoadTaxonomyAsync(cancellationToken) : null;
+        var policyKey = ScreeningPolicy.Key(applicationId, subject.Id, input, candidates, taxonomy);
         var cached = isNewSubject || input.Refresh
             ? new Dictionary<Guid, Guid>()
-            : await FindCachedResultsAsync(subject.Id, candidates, now, cancellationToken);
+            : await FindCachedResultsAsync(subject.Id, candidates, policyKey, now, cancellationToken);
 
-        IReadOnlyList<RiskCategoryDescriptor>? taxonomy = null;
         string? cachedNewsPayload = null;
         var news = candidates.FirstOrDefault(source => source.Code == NewsCoverage.SourceCode);
         if (news is not null && cached.TryGetValue(news.Id, out var newsId))
         {
             // Validate the newest candidate only. Never fall back to an older search
             // with a different scope or read full payloads for unrelated sources.
-            taxonomy = await LoadTaxonomyAsync(cancellationToken);
             cachedNewsPayload = await db.SourceResults.AsNoTracking()
                 .Where(result => result.Id == newsId && result.SubjectId == subject.Id && result.SourceId == news.Id &&
                     result.PayloadSchemaVersion == news.PayloadSchemaVersion)
@@ -99,10 +99,6 @@ public sealed partial class ScreeningService(RadarDbContext db, RequestContext c
         }
 
         var plan = SearchPlanner.Plan(input.Type, input.Country, input.TaxId, candidates, cached, cachedNewsPayload, taxonomy, input.Scope);
-        if (plan.Any(planned => planned.Status == SearchStatus.Pending && UsesRiskTaxonomy(planned.Source)))
-        {
-            taxonomy ??= await LoadTaxonomyAsync(cancellationToken);
-        }
 
         var previous = isNewSubject || previousResults is null
             ? new Dictionary<Guid, PreviousResultDescriptor>()
@@ -113,6 +109,7 @@ public sealed partial class ScreeningService(RadarDbContext db, RequestContext c
                     !SearchScope.ForeignNameOnly(planned.Source, input.Country, input.Scope)).Select(planned => planned.Source),
                 origin,
                 input.Refresh,
+                policyKey,
                 now,
                 cancellationToken);
 
@@ -129,6 +126,7 @@ public sealed partial class ScreeningService(RadarDbContext db, RequestContext c
             RequestedBy = context.ActorOrApplication is { Length: > 320 } actor ? actor[..320] : context.ActorOrApplication,
             Origin = origin,
             SearchScope = input.Scope,
+            PolicyKey = policyKey,
             SelectedCount = candidates.Count,
             NotApplicableJson = NotApplicableSource.ToJson(SearchPlanner.NotApplicable(input.Type, input.Country, candidates, input.Scope)),
         };
@@ -265,7 +263,7 @@ public sealed partial class ScreeningService(RadarDbContext db, RequestContext c
     }
 
     /// <summary>The most recent valid and complete result of the subject in each source that caches.</summary>
-    private async Task<IReadOnlyDictionary<Guid, Guid>> FindCachedResultsAsync(Guid subjectId, IReadOnlyList<Source> candidates, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<IReadOnlyDictionary<Guid, Guid>> FindCachedResultsAsync(Guid subjectId, IReadOnlyList<Source> candidates, string policyKey, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var cacheable = candidates.Where(source => source.CacheTtlHours > 0).Select(source => source.Id).ToList();
         if (cacheable.Count == 0)
@@ -275,12 +273,19 @@ public sealed partial class ScreeningService(RadarDbContext db, RequestContext c
 
         var results = await db.SourceResults.AsNoTracking()
             .Where(result => result.SubjectId == subjectId && cacheable.Contains(result.SourceId) && result.ExpiresAt > now && !result.IsPartial)
-            .Select(result => new { result.Id, result.SourceId, result.RetrievedAt })
+            .Select(result => new
+            {
+                result.Id, result.SourceId, result.RetrievedAt, result.PayloadSchemaVersion,
+                Compatible = db.SourceSearches.Any(search => search.Id == result.SourceSearchId &&
+                    db.ScreeningRequests.Any(request => request.Id == search.ScreeningRequestId && request.PolicyKey == policyKey)),
+            })
             .ToListAsync(cancellationToken);
 
         return results
             .GroupBy(result => result.SourceId)
-            .ToDictionary(group => group.Key, group => group.MaxBy(result => result.RetrievedAt)!.Id);
+            .Select(group => group.MaxBy(result => result.RetrievedAt)!)
+            .Where(result => result.Compatible && candidates.Any(s => s.Id == result.SourceId && s.PayloadSchemaVersion == result.PayloadSchemaVersion))
+            .ToDictionary(result => result.SourceId, result => result.Id);
     }
 
     private async Task<IReadOnlyList<RiskCategoryDescriptor>> LoadTaxonomyAsync(CancellationToken cancellationToken)

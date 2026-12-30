@@ -16,6 +16,8 @@ public sealed record ScreeningResultsResponse(
     IReadOnlyList<NotApplicableSource>? NotApplicable = null,
     string? Scope = null)
 {
+    internal string? PolicyKey { get; init; }
+
     public ScreeningCoverage Coverage => ScreeningCoverage.Count(SelectedCount, NotApplicable?.Count,
         Subjects.SelectMany(subject => subject.Sources).Select(s => (s.Status, s.FromCache, s.ErrorCode)));
 }

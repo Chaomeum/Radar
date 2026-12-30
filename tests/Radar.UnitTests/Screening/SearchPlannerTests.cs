@@ -256,4 +256,28 @@ public sealed class SearchPlannerTests
     }
 
     private static List<Source> Sorted(IEnumerable<Source> sources) => [.. sources.OrderBy(source => source.Code, StringComparer.Ordinal)];
+
+    [Fact]
+    public void policy_tracks_selection_subject_and_settings_but_not_order_or_refresh()
+    {
+        static Source Make(string code) => new()
+        {
+            Id = Guid.NewGuid(), Code = code, Name = code, Description = code, Category = "Test",
+            Country = "INT", SubjectTypes = "Company",
+        };
+        var input = new ScreeningInput("ACME", "ACME", SubjectType.Company, "PE", null, null, [], null);
+        var app = Guid.NewGuid();
+        var subject = Guid.NewGuid();
+        var a = Make("OFAC");
+        var b = Make("AM");
+        string Key(ScreeningInput request, params Source[] sources) => ScreeningPolicy.Key(app, subject, request, sources, null);
+        var initial = Key(input, a, b);
+        Assert.Equal(initial, Key(input with { Refresh = true }, b, a));
+        Assert.NotEqual(initial, Key(input, a));
+        Assert.NotEqual(initial, Key(input with { Scope = SearchScope.Exhaustive }, a, b));
+        Assert.NotEqual(initial, ScreeningPolicy.Key(app, Guid.NewGuid(), input, [a, b], null));
+        Assert.NotEqual(initial, ScreeningPolicy.Key(Guid.NewGuid(), subject, input, [a, b], null));
+        a.Settings = """{"searchField":"taxId"}""";
+        Assert.NotEqual(initial, Key(input, a, b));
+    }
 }

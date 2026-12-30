@@ -8,4 +8,7 @@ namespace Radar.Api.Monitoring;
 /// <param name="NewCount">Findings that appeared.</param>
 /// <param name="ResolvedCount">Findings that disappeared.</param>
 /// <param name="SeverityIncreasedCount">Findings that stayed and became more severe.</param>
-public sealed record FindingsDiffResult(SupplierChangeKind Kind, IReadOnlyList<FindingChange> Changes, int NewCount, int ResolvedCount, int SeverityIncreasedCount);
+public sealed record FindingsDiffResult(SupplierChangeKind Kind, IReadOnlyList<FindingChange> Changes, int NewCount, int ResolvedCount, int SeverityIncreasedCount)
+{
+    internal bool IncompatibleCoverage { get; init; }
+}

@@ -296,7 +296,7 @@ public sealed class ScreeningReportBuilderTests
     {
         var severities = sources.SelectMany(source => source.Result?.Findings ?? []).Select(finding => finding.Severity);
         return new ScreeningResultsResponse(Guid.NewGuid(), ScreeningStatus.Completed, "supplier:1", Now.AddMinutes(-5), Now,
-            [new SubjectResultsView(Guid.NewGuid(), "Main", SubjectType.Company, "ACME SAC", "PE", "20123456789", RiskLevels.From(severities), sources, "RUC")]);
+            [new SubjectResultsView(Guid.NewGuid(), "Main", SubjectType.Company, "ACME SAC", "PE", "20123456789", RiskLevels.From(severities), sources, "RUC")]) { PolicyKey = "same" };
     }
 
     private static SourceResultView Source(string code, int matches, params FindingView[] findings) =>
@@ -305,4 +305,18 @@ public sealed class ScreeningReportBuilderTests
 
     private static FindingView Finding(string type, string severity, string description) =>
         new(Guid.NewGuid(), type, null, severity, null, null, null, null, "ACME", null, null, description, null, null, null);
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("different", false)]
+    [InlineData("same", true)]
+    public void monitoring_omits_comparison_for_unknown_or_changed_policy_or_current_cache(string? key, bool cached)
+    {
+        var previous = Results(Source("OFAC", 1, Finding("Sanction", "High", "ACME"))) with { PolicyKey = key };
+        var current = Results(Source("OFAC", 0) with { FromCache = cached });
+        var model = ScreeningReportBuilder.Build(Screening(ScreeningOrigin.Automatic), current, previous, Now);
+        Assert.True(model.IncompatibleComparison);
+        Assert.Null(model.Comparison);
+        Assert.NotEmpty(ScreeningReportRenderer.Render(model));
+    }
 }

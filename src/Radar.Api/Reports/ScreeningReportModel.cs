@@ -27,6 +27,8 @@ public sealed record ScreeningReportModel(
     ScreeningCoverage Coverage,
     IReadOnlyList<NotApplicableSource> Exclusions)
 {
+    public bool IncompatibleComparison { get; init; }
+
     public bool RequiresReview => Coverage.Reconciled == false || Status != ScreeningStatus.Completed || Sources.Count == 0 ||
         Sources.Any(source => source.ReviewNote is not null || source.Status != SearchStatus.Completed);
 }

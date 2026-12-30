@@ -137,7 +137,11 @@ public sealed partial class MonitoringRunFinalizer(
             return;
         }
 
-        var diff = FindingsDiff.Compare(previous.Snapshot, current.Snapshot);
+        var diff = FindingsDiff.ForMonitoring(previous.Snapshot, current.Snapshot, previous.PolicyKey, current.PolicyKey);
+        if (diff.IncompatibleCoverage)
+        {
+            change.ErrorCode = "COVERAGE_NOT_COMPARABLE";
+        }
         change.PreviousRiskLevel = previous.Risk;
         change.ChangeKind = diff.Kind;
         change.NewCount = diff.NewCount;
@@ -205,12 +209,16 @@ public sealed partial class MonitoringRunFinalizer(
         var result = new Dictionary<Guid, ScreeningSnapshot>();
         foreach (var batch in screeningIds.Chunk(SnapshotBatch))
         {
+            var policies = await db.ScreeningRequests.IgnoreQueryFilters().AsNoTracking()
+                .Where(request => batch.Contains(request.Id))
+                .Select(request => new { request.Id, request.PolicyKey, request.SelectedCount, request.NotApplicableJson, Planned = request.Searches.Count })
+                .ToDictionaryAsync(request => request.Id, cancellationToken);
             var searches = await db.SourceSearches.IgnoreQueryFilters().AsNoTracking()
                 .Where(search => batch.Contains(search.ScreeningRequestId) && search.Status == SearchStatus.Completed && search.SourceResultId != null)
                 .Join(db.SourceResults.IgnoreQueryFilters().AsNoTracking(),
                     search => search.SourceResultId!.Value,
                     result => result.Id,
-                    (search, result) => new { search.ScreeningRequestId, ResultId = result.Id, SourceCode = search.Source!.Code, result.IsPartial })
+                    (search, result) => new { search.ScreeningRequestId, ResultId = result.Id, SourceCode = search.Source!.Code, search.FromCache, result.IsPartial })
                 .ToListAsync(cancellationToken);
             var resultIds = searches.Select(search => search.ResultId).Distinct().ToList();
             var findings = new List<(Guid ResultId, Finding Finding)>();
@@ -242,7 +250,12 @@ public sealed partial class MonitoringRunFinalizer(
 
                 var answered = own.Select(search => search.SourceCode).ToHashSet(StringComparer.Ordinal);
                 var partial = own.Where(search => search.IsPartial).Select(search => search.SourceCode).ToHashSet(StringComparer.Ordinal);
-                result[id] = new ScreeningSnapshot(new FindingsSnapshot(facts, answered, partial), RiskLevels.From(severities));
+                var policy = policies.GetValueOrDefault(id);
+                var excluded = NotApplicableSource.FromJson(policy?.NotApplicableJson);
+                var verified = policy is not null && excluded is not null && policy.SelectedCount == policy.Planned + excluded.Count &&
+                    answered.Count == policy.Planned && !own.Any(s => s.FromCache);
+                result[id] = new ScreeningSnapshot(new FindingsSnapshot(facts, answered, partial), RiskLevels.From(severities),
+                    verified ? policy?.PolicyKey : null);
             }
         }
 
