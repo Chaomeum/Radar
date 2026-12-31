@@ -9,10 +9,12 @@ namespace Radar.IntegrationTests.Monitoring;
 [Collection(RadarCollection.Name)]
 public sealed class MonitoringTests(RadarFixture fixture)
 {
-    [Fact]
-    public async Task t22_legacy_policy_cannot_resolve_a_previous_finding()
+    [Theory]
+    [InlineData(true, "COVERAGE_NOT_COMPARABLE")]
+    [InlineData(false, "UNVERIFIED_CANDIDATE_MISSING")]
+    public async Task a_missing_name_only_candidate_is_not_resolved_with_or_without_policy(bool legacy, string reason)
     {
-        var a = await fixture.SeedTenantAsync("mon-policy");
+        var a = await fixture.SeedTenantAsync(legacy ? "mon-policy" : "mon-name");
         using var client = fixture.Factory.CreateClient();
         await MonitoringTestData.CreateSuppliersAsync(client, a.Application, a.Tenant, 1);
         await MonitoringTestData.EnableAsync(client, a.Application, a.Tenant, notifyOnlyOnChanges: false);
@@ -27,14 +29,29 @@ public sealed class MonitoringTests(RadarFixture fixture)
         }
 
         await RunAsync(["Listed"]);
-        await MonitoringTestData.ExecuteAsync(fixture, "UPDATE radar.screening_requests SET policy_key = NULL WHERE tenant_id = @t", ("@t", tenantId));
+        var id = await fixture.ScalarAsync<Guid>("SELECT id FROM radar.screening_requests WHERE tenant_id = @t", ("@t", tenantId));
+        using var results = await client.SendAsync(Screenings.Get(a.Application, a.Tenant, $"/api/v1/screenings/{id}/results"));
+        Assert.Equal(HttpStatusCode.OK, results.StatusCode);
+        var body = await results.Content.ReadFromJsonAsync<JsonElement>();
+        var subject = Assert.Single(body.GetProperty("subjects").EnumerateArray());
+        Assert.Equal("High", subject.GetProperty("riskLevel").GetString());
+        var source = Assert.Single(subject.GetProperty("sources").EnumerateArray());
+        Assert.Equal("OFAC", source.GetProperty("source").GetString());
+        Assert.Equal("VerifyIdentity", source.GetProperty("reviewCode").GetString());
+        var hit = Assert.Single(source.GetProperty("result").GetProperty("findings").EnumerateArray());
+        Assert.Equal("NameOnly", hit.GetProperty("identityEvidence").GetString());
+        if (legacy)
+        {
+            await MonitoringTestData.ExecuteAsync(fixture, "UPDATE radar.screening_requests SET policy_key = NULL WHERE tenant_id = @t", ("@t", tenantId));
+        }
+
         await MonitoringTestData.ExecuteAsync(fixture, "UPDATE radar.monitoring_runs SET started_at = DATEADD(DAY, -1, started_at) WHERE tenant_id = @t", ("@t", tenantId));
         await RunAsync([]);
         Assert.Equal(1, await fixture.ScalarAsync<int>(
             """
             SELECT COUNT(*) FROM radar.supplier_changes WHERE tenant_id = @t AND previous_screening_id IS NOT NULL
-                AND change_kind = N'Baseline' AND error_code = N'COVERAGE_NOT_COMPARABLE' AND resolved_count = 0
-            """, ("@t", tenantId)));
+                AND change_kind = N'Baseline' AND error_code = @reason AND resolved_count = 0
+            """, ("@t", tenantId), ("@reason", reason)));
     }
 
     [Fact]

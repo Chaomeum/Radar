@@ -2,7 +2,7 @@
 
 **Objetivo.** Poder justificar qué se consultó, a quién corresponde la evidencia, cómo se clasificó y qué limitaciones tuvo cada investigación. La prioridad es la fiabilidad del motor. Los ajustes visuales se limitan a reflejar estos cambios.
 
-**Próxima sesión.** Validar [T18–T20](qa/mot-02b-piloto.md) con migración y API corporativa. Validar [T21](qa/mot-02b-cobertura.md) y [T22](qa/mot-02b-monitoreo.md) con SQL y la migración de política. Revisar el homónimo de FINRA con Cumplimiento y completar [T23](qa/mot-02b-piloto-calidad.md) con capturas corporativas, latencia y costos. Mantener T09 antes de ampliar FTODELIST, T05 en SQL, T12 y T14 con casos etiquetados, T16, versión de QA y retención con Legal.
+**Próxima sesión.** Validar [T18–T20](qa/mot-02b-piloto.md) con migración y API corporativa. Validar [T21](qa/mot-02b-cobertura.md) y [T22](qa/mot-02b-monitoreo.md) con SQL y la migración de política. Validar [T24](qa/mot-04-identidad.md) con Cumplimiento y SQL y completar [T23](qa/mot-02b-piloto-calidad.md) con capturas corporativas, latencia y costos. Mantener T09 antes de ampliar FTODELIST, T05 en SQL, T12 y T14 con casos etiquetados, T16, versión de QA y retención con Legal.
 
 - [Tablero](#tablero) · [Pruebas](#pruebas) · [Medición](#medición) · [Bitácora](#bitácora)
 - [Matriz de 70 requisitos y controles por fuente](motor-fuentes.md) · [Arquitectura de búsqueda](arquitectura/busqueda.md)
@@ -27,7 +27,7 @@ P0 protege la validez de las conclusiones. P1 cubre identidad, evidencia y valid
 | MOT-02 · P0 | Cobertura por fuente | 01 | T02–T05, T16 | En curso | [768e4f5](qa/mot-02-cobertura.md) y [1e13de0](qa/mot-02-cache.md) |
 | MOT-02B · P0 | Alcance configurable por fuente | T02 y T03 | T17–T23 | En curso | [Auditoría](qa/mot-02b-alcance.md) · [Excel](alcance-fuentes.xlsx) · [Piloto](qa/mot-02b-piloto.md) |
 | MOT-03 · P0 | Comparabilidad en monitoreo | 02 | T06–T09, T16 | En curso | [768e4f5](qa/mot-02-cobertura.md) |
-| MOT-04 · P1 | Identidad y riesgo | 01 | T10, T11, T14 | En curso | [c91bd91](qa/mot-04-contexto.md) |
+| MOT-04 · P1 | Identidad y riesgo | 01 | T10, T11, T14, T24 | En curso | [c91bd91](qa/mot-04-contexto.md) |
 | MOT-05 · P1 | Publicaciones y acontecimientos | 02 y retención | T01, T07, T12, T13 | En curso | [d302372](qa/mot-05-apariciones.md) y [c91bd91](qa/mot-04-contexto.md) |
 | MOT-06 · P1 | Piloto de siete fuentes | 02B, 03, 04, 05 | T01–T23 | Pendiente | — |
 | MOT-07 · P1 | Extensión a 70 requisitos | 06 para extender | Matriz 01–70 | Pendiente | — |
@@ -142,6 +142,7 @@ Los ID T01–T16 corresponden a la hoja «Pruebas motor» del plan inicial. Las 
 | T21 · P0 | Comparar selección, plan, ejecución y resultados. | Conciliar cantidades y motivos en detalle y PDF, incluida caché. | API y reportes | Pasa aislada, falta QA | [3b1e791](qa/mot-02b-cobertura.md) |
 | T22 · P0 | Repetir en monitoreo con política o selección distinta. | Guardar alcance y evitar cierres por pérdida de cobertura o reutilización incompatible. | Monitoreo y caché | Pasa aislada, falta QA | [a946ee4](qa/mot-02b-monitoreo.md) |
 | T23 · P0 | Comparar modos con positivos, negativos y homónimos. | Medir precisión, omisiones, latencia p95, costo y fallos. Validar antes de ampliar el piloto. | QA | Parcial, homónimo FINRA y QA pendientes | [dc24801](qa/mot-02b-piloto-calidad.md) |
+| T24 · P0 | Distinguir evidencia de identidad en FINRA, Banco Mundial y OFAC. | Advertir homónimos sin alterar severidad y sin cerrar candidatos no verificados. | API, portal, PDF y monitoreo | Pasa aislada, falta QA | [0d6e23c](qa/mot-04-identidad.md) |
 
 ## Medición
 
@@ -174,5 +175,6 @@ Actualizar el tablero y los casos afectados al cerrar cada sesión. Usar Pendien
 | 2026-12-30 · MOT-02B | `fix/source-coverage` · `3b1e791` | [T21](qa/mot-02b-cobertura.md). Pasan 242 controles .NET aislados y 36 del detalle. | QA debe validar API y SQL. Desarrollo continúa T22. |
 | 2026-12-30 · MOT-02B | `fix/source-coverage` · `a946ee4` | [T22](qa/mot-02b-monitoreo.md). Pasan 250 controles .NET aislados y 15 del portal. | QA debe validar migración, caché y monitoreo. Sigue T23. |
 | 2026-12-30 · MOT-02B | `fix/source-coverage` · `dc24801` | [T23](qa/mot-02b-piloto-calidad.md). 251 controles .NET aislados y 6 Python aprobados. 48 observaciones reproducibles. | FINRA devuelve un homónimo. Cumplimiento debe revisar el tratamiento por nombre. QA debe medir con proveedores. |
+| 2026-12-31 · MOT-04 | `fix/source-coverage` · `0d6e23c` | [T24](qa/mot-04-identidad.md). 256 controles .NET aislados, 6 Python y 55 del portal aprobados. | Cumplimiento y QA deben validar identidad y monitoreo. Sigue T09 de bajas oficiales. |
 
 En cada nueva fila incluir fecha, ID, rama, commit o PR, pruebas ejecutadas y resultado, bloqueo, responsable propuesto y siguiente paso. Para trasladar cambios al repositorio corporativo registrar el parche o commit equivalente y verificar la base de destino. La actualización de `main` puede iniciar QA.
