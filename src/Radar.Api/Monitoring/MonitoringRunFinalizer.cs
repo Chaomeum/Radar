@@ -142,6 +142,11 @@ public sealed partial class MonitoringRunFinalizer(
         {
             change.ErrorCode = "COVERAGE_NOT_COMPARABLE";
         }
+        else if (diff.MissingUnverifiedCandidate)
+        {
+            change.ErrorCode = "UNVERIFIED_CANDIDATE_MISSING";
+        }
+
         change.PreviousRiskLevel = previous.Risk;
         change.ChangeKind = diff.Kind;
         change.NewCount = diff.NewCount;
@@ -243,7 +248,11 @@ public sealed partial class MonitoringRunFinalizer(
                             FindingFingerprint.Compute(search.SourceCode, finding.FindingType, finding.MatchedName, finding.MatchedDocument, finding.EventDate, finding.Url, finding.Description),
                             finding.FindingType,
                             finding.MatchedName,
-                            finding.Severity));
+                            finding.Severity)
+                        {
+                            IdentityPending = IdentityEvidence.NeedsReview(
+                                IdentityEvidence.For(search.SourceCode, finding.MatchedName, finding.MatchedDocument)),
+                        });
                         severities.Add(finding.Severity);
                     }
                 }

@@ -307,12 +307,27 @@ describe('MonitoringPage', () => {
             severityIncreasedCount: 0,
             errorCode: 'COVERAGE_NOT_COMPARABLE',
           },
+          {
+            supplierId: 's3',
+            supplierName: 'Empresa de prueba',
+            kind: 'Baseline',
+            screeningId: 'sc3',
+            previousScreeningId: 'sc0',
+            previousRiskLevel: 'High',
+            riskLevel: 'None',
+            newCount: 0,
+            resolvedCount: 0,
+            severityIncreasedCount: 0,
+            errorCode: 'UNVERIFIED_CANDIDATE_MISSING',
+          },
         ]),
       );
     await settle(fixture);
     expect(root.textContent).toContain('Acme SAC');
     expect(root.textContent).toContain('Cobertura no comparable');
     expect(root.textContent).toContain('Nueva referencia');
+    expect(root.textContent).toContain('Revisar identidad');
+    expect(root.textContent).toContain('Queda fuera de los cierres');
     expect(root.querySelector('a[href="/busquedas/sc2"]')?.closest('tr')?.cells[5].textContent).toContain('—');
     expect(root.querySelector('a[href="/busquedas/sc1"]')).not.toBeNull();
     await expectNoA11yViolations(fixture);

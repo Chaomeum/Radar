@@ -230,13 +230,13 @@ public sealed class ScreeningQueries(RadarDbContext db, RequestContext context, 
         ResultView? view = null;
         if (search.Status == SearchStatus.Completed && search.SourceResultId is { } resultId && results.TryGetValue(resultId, out var result))
         {
-            view = ToResultView(result);
+            view = ToResultView(result, source.Code);
         }
 
         return new SourceResultView(source.Code, source.Name, source.Category, search.Status, search.FromCache, search.ErrorCode, search.ErrorMessage, view);
     }
 
-    private static ResultView ToResultView(SourceResult result)
+    private static ResultView ToResultView(SourceResult result, string sourceCode)
     {
         using var payload = JsonDocument.Parse(result.Payload);
         return new ResultView(
@@ -264,7 +264,7 @@ public sealed class ScreeningQueries(RadarDbContext db, RequestContext context, 
                     finding.Description,
                     finding.EventDate,
                     finding.Amount,
-                    finding.Url)),
+                    finding.Url).ForSource(sourceCode)),
             ],
             [
                 .. result.Evidences.OrderBy(evidence => evidence.Ordinal).Select(evidence => new EvidenceView(

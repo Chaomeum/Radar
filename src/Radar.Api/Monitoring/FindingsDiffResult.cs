@@ -10,5 +10,6 @@ namespace Radar.Api.Monitoring;
 /// <param name="SeverityIncreasedCount">Findings that stayed and became more severe.</param>
 public sealed record FindingsDiffResult(SupplierChangeKind Kind, IReadOnlyList<FindingChange> Changes, int NewCount, int ResolvedCount, int SeverityIncreasedCount)
 {
+    internal bool MissingUnverifiedCandidate { get; init; }
     internal bool IncompatibleCoverage { get; init; }
 }

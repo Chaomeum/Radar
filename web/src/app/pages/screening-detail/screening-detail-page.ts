@@ -1,5 +1,5 @@
 import { repeatScreening, SCOPE_LABEL } from './repeat-screening';
-import { CoverageNote, coverage } from './coverage-note';
+import { CoverageNote, coverage, identityNote } from './coverage-note';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -271,6 +271,8 @@ export class ScreeningDetailPage implements OnInit {
   protected riskCategoryName(code: string | null): string {
     return code ? (this.categories()[code]?.name ?? code.replace(/([a-z])([A-Z])/g, '$1 $2')) : '—';
   }
+
+  protected identityNote = identityNote;
 
   protected findingText(f: Finding): string {
     return f.description ?? f.criterion ?? f.matchedName ?? '—';

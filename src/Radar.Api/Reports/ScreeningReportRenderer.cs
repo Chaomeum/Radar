@@ -252,8 +252,16 @@ public static class ScreeningReportRenderer
         return source.FromCache ? $"{label} · caché" : label;
     }
 
-    private static string Describe(ReportFinding finding) =>
-        string.IsNullOrWhiteSpace(finding.Url) ? Clean(finding.Description) : $"{Clean(finding.Description)}\n{Truncate(finding.Url, 110)}";
+    private static string Describe(ReportFinding finding)
+    {
+        var text = Clean(finding.Description);
+        if (finding.IdentityNote is { } note)
+        {
+            text = $"{note}\n{text}";
+        }
+
+        return string.IsNullOrWhiteSpace(finding.Url) ? text : $"{text}\n{Truncate(finding.Url, 110)}";
+    }
 
     private static string Clean(string text) =>
         Truncate(new string([.. text.Where(c => !char.IsControl(c) || c == '\n')]), 600);

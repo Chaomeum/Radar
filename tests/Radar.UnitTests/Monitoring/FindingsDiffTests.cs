@@ -12,6 +12,23 @@ public sealed class FindingsDiffTests
     private static FindingsSnapshot Snapshot(IReadOnlySet<string>? answered = null, params FindingFact[] findings) => new(findings, answered ?? Ofac);
 
     [Fact]
+    public void missing_name_only_candidates_never_count_as_resolved_or_hide_other_changes()
+    {
+        var candidate = Fact("candidate", "High") with { IdentityPending = true };
+        var missing = FindingsDiff.ForMonitoring(Snapshot(null, candidate), Snapshot(), "A", "A");
+        Assert.True(missing.MissingUnverifiedCandidate);
+        Assert.Equal(SupplierChangeKind.Baseline, missing.Kind);
+        Assert.Equal(0, missing.ResolvedCount);
+        var mixed = FindingsDiff.ForMonitoring(Snapshot(null, candidate, Fact("other", "Low")),
+            Snapshot(null, Fact("new", "Medium")), "A", "A");
+        Assert.Equal(SupplierChangeKind.Changed, mixed.Kind);
+        Assert.True(mixed.MissingUnverifiedCandidate);
+        Assert.Equal(1, mixed.NewCount);
+        Assert.Equal(1, mixed.ResolvedCount);
+        Assert.DoesNotContain(mixed.Changes, change => change.Severity == "High");
+    }
+
+    [Fact]
     public void a_partial_source_keeps_new_and_worsening_findings_without_resolving_missing_ones()
     {
         var before = Snapshot(null, Fact("missing", "High"), Fact("kept", "Low"));

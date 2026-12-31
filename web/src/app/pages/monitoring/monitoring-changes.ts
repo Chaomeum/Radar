@@ -83,6 +83,8 @@ const KINDS: Record<SupplierChangeKind, { label: string; tone: Tone }> = {
                     <span class="badge" [class]="kindTone(change)">{{ kindLabel(change) }}</span>
                     @if (change.errorCode === 'COVERAGE_NOT_COMPARABLE') {
                       <p>Cobertura no comparable. No se infieren cierres.</p>
+                    } @else if (change.errorCode === 'UNVERIFIED_CANDIDATE_MISSING') {
+                      <p>Una coincidencia sin identidad verificada ya no aparece. Queda fuera de los cierres.</p>
                     }
                   </td>
                   <td>{{ risk(change.previousRiskLevel) }}</td>
@@ -145,6 +147,9 @@ export class MonitoringChanges {
   }
 
   protected kindLabel(change: SupplierChange): string {
+    if (change.kind === 'Baseline' && change.errorCode === 'UNVERIFIED_CANDIDATE_MISSING') {
+      return 'Revisar identidad';
+    }
     if (change.kind === 'Baseline' && change.errorCode === 'COVERAGE_NOT_COMPARABLE') {
       return 'Nueva referencia';
     }

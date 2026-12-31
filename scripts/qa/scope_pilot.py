@@ -115,6 +115,9 @@ def metrics(rows):
         candidatos=len(candidates), candidatos_falsos=len(candidates)-tp,
         homonimos_devueltos=sum(r["expected"] == "homonym" for r in candidates),
         precision_candidatos=ratio(tp, len(candidates)), sensibilidad_global=ratio(tp, len(positives)),
+        candidatos_revision_identidad=sum(r.get("review") == "VerifyIdentity" for r in candidates),
+        homonimos_sin_aviso_identidad=sum(r["expected"] == "homonym" and
+                                         r.get("review") != "VerifyIdentity" for r in candidates),
         avisos_tipo_correctos=sum(r["expected"] == "warning" and r.get("review") == "VerifySubjectType"
                                   and not r["matches"] for r in completed),
         fallos_tipo=sum(r["expected"] == "warning" and (bool(r["matches"]) or

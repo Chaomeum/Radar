@@ -9,4 +9,5 @@ public sealed record ReportFinding(
     string? MatchedName,
     string? MatchedDocument,
     DateOnly? EventDate,
-    string? Url);
+    string? Url,
+    string? IdentityNote = null);

@@ -49,7 +49,8 @@ public sealed record SourceResultView(
 
             return ((result.HasMatches || result.MatchCount > 0) && result.Findings.Count == 0) ||
                 result.Findings.Any(finding => Severities.Rank(finding.Severity) == 0)
-                ? "MissingSeverity" : null;
+                ? "MissingSeverity"
+                : result.Findings.Any(f => IdentityEvidence.NeedsReview(f.IdentityEvidence)) ? "VerifyIdentity" : null;
         }
     }
 }

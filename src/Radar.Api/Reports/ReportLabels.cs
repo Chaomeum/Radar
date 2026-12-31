@@ -9,6 +9,7 @@ public static class ReportLabels
 {
     public static string? ReviewNote(string? reviewCode) => reviewCode switch
     {
+        "VerifyIdentity" => "Identidad pendiente de verificación. Contrasta el registro con otro identificador antes de atribuir el hallazgo.",
         "VerifySubjectType" => "Verifica el tipo de sujeto. El nombre figura en otra categoría de OFAC. La identidad no está confirmada.",
         "PartialResult" => "La fuente respondió parcialmente.",
         "VerifyNewsContext" => "Revisa el rol del tercero y el estado del caso en la evidencia de noticias.",

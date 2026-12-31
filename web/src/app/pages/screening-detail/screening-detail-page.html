@@ -235,6 +235,11 @@
                     @for (f of fp.rows; track f.id) {
                       <tr>
                         <td>
+                          @if (identityNote(f, item.search.source); as note) {
+                            <div>
+                              <strong>{{ note }}</strong>
+                            </div>
+                          }
                           {{ findingText(f) }}
                           @if (f.matchedName && !f.riskCategory) {
                             <div class="muted small">Nombre: {{ f.matchedName }}</div>

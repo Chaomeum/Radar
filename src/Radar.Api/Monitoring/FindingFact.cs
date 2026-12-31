@@ -6,4 +6,7 @@ namespace Radar.Api.Monitoring;
 /// <param name="Type">Type of the finding.</param>
 /// <param name="Name">Name the source matched, if any.</param>
 /// <param name="Severity">Severity: High, Medium, Low or none.</param>
-public sealed record FindingFact(string Source, string Fingerprint, string Type, string? Name, string? Severity);
+public sealed record FindingFact(string Source, string Fingerprint, string Type, string? Name, string? Severity)
+{
+    internal bool IdentityPending { get; init; }
+}

@@ -11,6 +11,49 @@ public sealed class ScreeningReportBuilderTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 8, 15, 0, 0, TimeSpan.Zero);
 
+    [Theory]
+    [InlineData("FINRA", "CRD")]
+    [InlineData("WBDEBARRED", "no verificó el RUC")]
+    [InlineData("OFAC", "ficha de OFAC")]
+    public void a_name_match_is_a_candidate_even_at_full_score(string code, string hint)
+    {
+        var finding = Finding("Sanction", "High", "Example") with
+        {
+            Score = 100, MatchedDocument = code == "OFAC" ? null : "20123456789",
+        };
+        var source = Source(code, 1, finding) with { FromCache = true };
+        var json = JsonSerializer.SerializeToElement(source, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.Equal("VerifyIdentity", json.GetProperty("reviewCode").GetString());
+        var hit = json.GetProperty("result").GetProperty("findings")[0];
+        Assert.Equal("NameOnly", hit.GetProperty("identityEvidence").GetString());
+        Assert.Equal(JsonValueKind.Null, hit.GetProperty("matchedDocument").ValueKind);
+        var model = ScreeningReportBuilder.Build(Screening(ScreeningOrigin.Manual), Results(source), null, Now);
+        Assert.True(model.RequiresReview);
+        Assert.Equal(1, model.TotalMatches);
+        Assert.Equal(RiskLevel.High, model.RiskLevel);
+        Assert.Contains(hint, Assert.Single(model.RelevantFindings).IdentityNote);
+        Assert.NotEmpty(ScreeningReportRenderer.Render(model));
+    }
+
+    [Fact]
+    public void identity_is_per_finding_and_preserves_other_review_reasons()
+    {
+        var name = Finding("Sanction", "Medium", "Name");
+        var document = name with { MatchedDocument = "DOC12345" };
+        var mixed = Source("OFAC", 2, name, document);
+        Assert.Equal("VerifyIdentity", mixed.ReviewCode);
+        var partial = mixed with { Result = mixed.Result! with { IsPartial = true } };
+        Assert.Equal("PartialResult", partial.ReviewCode);
+        var model = ScreeningReportBuilder.Build(Screening(ScreeningOrigin.Manual), Results(partial), null, Now);
+        var hits = Assert.Single(model.Sources).Findings;
+        Assert.Contains("Solo nombre", hits[0].IdentityNote);
+        Assert.Contains("Documento coincidente", hits[1].IdentityNote);
+        Assert.Null(Source("OFAC", 1, document).ReviewCode);
+        Assert.Null(Source("FINRA", 0).ReviewCode);
+        Assert.Null(name.ForSource("AM").IdentityEvidence);
+        Assert.Equal("Insufficient", (name with { MatchedName = null }).ForSource("OFAC").IdentityEvidence);
+    }
+
     [Fact]
     public void t21_execution_states_reconcile_with_the_selection_and_preserve_cache_provenance()
     {
@@ -139,8 +182,10 @@ public sealed class ScreeningReportBuilderTests
     [Fact]
     public void an_automatic_search_reports_new_and_resolved_findings_against_the_previous_one()
     {
-        var previous = Results(Source("OFAC", 2, Finding("Sanction", "High", "Old"), Finding("Sanction", "High", "Kept")));
-        var current = Results(Source("OFAC", 2, Finding("Sanction", "High", "Kept"), Finding("Sanction", "Medium", "New")));
+        static FindingView Document(string severity, string label) =>
+            Finding("Sanction", severity, label) with { MatchedDocument = "DOC-" + label };
+        var previous = Results(Source("OFAC", 2, Document("High", "Old"), Document("High", "Kept")));
+        var current = Results(Source("OFAC", 2, Document("High", "Kept"), Document("Medium", "New")));
 
         var model = ScreeningReportBuilder.Build(Screening(ScreeningOrigin.Automatic), current, previous, Now);
 
@@ -301,7 +346,7 @@ public sealed class ScreeningReportBuilderTests
 
     private static SourceResultView Source(string code, int matches, params FindingView[] findings) =>
         new(code, code, "Sanctions", SearchStatus.Completed, false, null, null,
-            new ResultView(Guid.NewGuid(), matches > 0, matches, null, Now, Now.AddDays(1), 1, JsonDocument.Parse("{}").RootElement.Clone(), findings, [], false));
+            new ResultView(Guid.NewGuid(), matches > 0, matches, null, Now, Now.AddDays(1), 1, JsonDocument.Parse("{}").RootElement.Clone(), [.. findings.Select(f => f.ForSource(code))], [], false));
 
     private static FindingView Finding(string type, string severity, string description) =>
         new(Guid.NewGuid(), type, null, severity, null, null, null, null, "ACME", null, null, description, null, null, null);

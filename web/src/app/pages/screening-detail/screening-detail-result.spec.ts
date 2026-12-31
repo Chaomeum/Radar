@@ -45,6 +45,8 @@ describe('ScreeningDetailPage · resultado de la búsqueda', () => {
     high = true,
     partial = false,
     cached = false,
+    source = 'MEDIA',
+    identityEvidence: string | null = null,
   ) => {
     const fixture = TestBed.createComponent(ScreeningDetailPage);
     fixture.componentRef.setInput('id', 'abc');
@@ -75,7 +77,7 @@ describe('ScreeningDetailPage · resultado de la búsqueda', () => {
       searches: [
         {
           id: 'q1',
-          source: 'MEDIA',
+          source,
           fromCache: cached,
           status: 'Completed',
           executionProfile: 'Dotnet',
@@ -92,7 +94,7 @@ describe('ScreeningDetailPage · resultado de la búsqueda', () => {
           riskLevel: high ? 'High' : 'None',
           sources: [
             {
-              source: 'MEDIA',
+              source,
               reviewCode,
               sourceName: 'Medios',
               category: 'AdverseMedia',
@@ -100,7 +102,7 @@ describe('ScreeningDetailPage · resultado de la búsqueda', () => {
               result: {
                 retrievedAt: '2026-01-01T00:00:00Z',
                 isPartial: partial,
-                findings: high ? [finding] : [],
+                findings: high ? [{ ...finding, identityEvidence }] : [],
                 evidences: [
                   {
                     id: 'ev1',
@@ -129,6 +131,25 @@ describe('ScreeningDetailPage · resultado de la búsqueda', () => {
     expect(page.querySelector('.summary-block')?.textContent).toMatch(
       /caché\s*·\s*\d{2}\/\d{2}\/\d{4}/,
     );
+  });
+
+  it.each([
+    ['FINRA', 'número CRD'],
+    ['WBDEBARRED', 'no verificó el RUC'],
+    ['OFAC', 'Solo nombre'],
+  ])('advierte del cotejo por nombre en %s sin cambiar el riesgo', async (source, hint) => {
+    const page = (await open('VerifyIdentity', true, false, false, source, 'NameOnly'))
+      .nativeElement as HTMLElement;
+    expect(page.querySelector('.risk')?.textContent).toContain('Riesgo alto');
+    expect(page.textContent).toContain('Identidad pendiente');
+    expect(page.querySelector('.findings')?.textContent).toContain(hint);
+  });
+
+  it('distingue el documento de OFAC sin declarar identidad confirmada', async () => {
+    const page = (await open(null, true, false, false, 'OFAC', 'DocumentMatch'))
+      .nativeElement as HTMLElement;
+    expect(page.querySelector('.findings')?.textContent).toContain('Documento coincidente');
+    expect(page.textContent).not.toContain('Identidad pendiente');
   });
 
   it.each([

@@ -20,4 +20,14 @@ public sealed record FindingView(
     string Description,
     DateOnly? EventDate,
     decimal? Amount,
-    string? Url);
+    string? Url)
+{
+    public string? IdentityEvidence { get; init; }
+
+    internal FindingView ForSource(string code) =>
+        this with
+        {
+            IdentityEvidence = Domain.Screening.IdentityEvidence.For(code, MatchedName, MatchedDocument),
+            MatchedDocument = code is "FINRA" or "WBDEBARRED" ? null : MatchedDocument,
+        };
+}

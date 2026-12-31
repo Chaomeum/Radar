@@ -81,9 +81,10 @@ public sealed class ScopePilotTests
                             Assert.Equal(result.MatchCount, result.Findings.Count);
                             matches = result.MatchCount;
                             status = "Completed";
-                            if (result.Payload.TryGetProperty("otherTypeNameMatch", out var flag) && flag.GetBoolean())
+                            review = Project(source.Code, result).ReviewCode;
+                            if (matches > 0)
                             {
-                                review = "VerifySubjectType";
+                                Assert.Equal("VerifyIdentity", review);
                             }
                         }
                         catch (SourceException ex) when (item.Id == "outage" && source.Code == "FINRA")
@@ -130,6 +131,16 @@ public sealed class ScopePilotTests
         {
             await File.WriteAllTextAsync(path, JsonSerializer.Serialize(rows));
         }
+    }
+
+    private static SourceResultView Project(string code, SourceScrapeResult result)
+    {
+        var findings = result.Findings.Select(f => new FindingView(Guid.NewGuid(), f.FindingType, f.RiskCategory,
+            f.Severity, f.Criterion, f.Involvement, f.ClassifierVersion, f.Relevance, f.MatchedName, f.MatchedDocument,
+            f.Score, f.Description, f.EventDate, f.Amount, f.Url).ForSource(code)).ToList();
+        var view = new ResultView(Guid.NewGuid(), result.HasMatches, result.MatchCount, result.Summary,
+            DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, result.PayloadSchemaVersion, result.Payload, findings, [], result.IsPartial);
+        return new SourceResultView(code, code, "Sanctions", SearchStatus.Completed, false, null, null, view);
     }
 
     private static async Task<SourceScrapeResult> RunAsync(string code, SubjectDescriptor subject, bool outage)

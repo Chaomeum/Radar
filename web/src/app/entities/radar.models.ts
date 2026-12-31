@@ -365,6 +365,7 @@ export interface NotApplicableSource {
 }
 
 export interface Finding {
+  identityEvidence?: 'NameOnly' | 'DocumentMatch' | 'Insufficient' | null;
   id: string;
   findingType: string;
   riskCategory: string | null;

@@ -38,6 +38,11 @@ class PilotTests(unittest.TestCase):
         self.assertEqual(row["precision_candidatos"], 0)
         self.assertEqual(row["homonimos_devueltos"], 1)
         self.assertIsNone(row["sensibilidad_global"])
+        self.assertEqual(row["homonimos_sin_aviso_identidad"], 1)
+        flagged = metrics([dict(status="Completed", matches=1, expected="homonym", review="VerifyIdentity")])
+        self.assertEqual(flagged["precision_candidatos"], 0)
+        self.assertEqual(flagged["homonimos_sin_aviso_identidad"], 0)
+        self.assertEqual(flagged["candidatos_revision_identidad"], 1)
 
     def test_absence_of_response_is_not_a_negative(self):
         rows = [dict(expected="positive", matches=None, status=status)

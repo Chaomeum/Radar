@@ -47,11 +47,13 @@ public static class FindingsDiff
         var now = Distinct(current.Findings);
 
         var added = now.Where(pair => !before.ContainsKey(pair.Key)).Select(pair => pair.Value).ToList();
-        var removed = before
+        var missing = before
             .Where(pair => allowResolution && pair.Value.Source != NewsCoverage.SourceCode &&
                 !now.ContainsKey(pair.Key) && current.PartialSources?.Contains(pair.Value.Source) != true)
             .Select(pair => pair.Value)
             .ToList();
+        var removed = missing.Where(f => !f.IdentityPending).ToList();
+        var missingCandidate = missing.Any(f => f.IdentityPending);
         var worse = now
             .Where(pair => before.TryGetValue(pair.Key, out var old) && Severities.Rank(pair.Value.Severity) > Severities.Rank(old.Severity))
             .Select(pair => (Now: pair.Value, Before: before[pair.Key]))
@@ -63,9 +65,12 @@ public static class FindingsDiff
         changes.AddRange(removed.Select(finding => new FindingChange(FindingChangeKind.Resolved, finding.Source, finding.Type, finding.Name, finding.Severity, null)));
 
         var kind = changes.Count == 0
-            ? SupplierChangeKind.Unchanged
+            ? (missingCandidate ? SupplierChangeKind.Baseline : SupplierChangeKind.Unchanged)
             : before.Count == 0 ? SupplierChangeKind.NewFindings : SupplierChangeKind.Changed;
-        return new FindingsDiffResult(kind, changes, added.Count, removed.Count, worse.Count);
+        return new FindingsDiffResult(kind, changes, added.Count, removed.Count, worse.Count)
+        {
+            MissingUnverifiedCandidate = missingCandidate,
+        };
     }
 
     /// <summary>One finding per fingerprint, keeping the most severe when a source repeats it.</summary>
