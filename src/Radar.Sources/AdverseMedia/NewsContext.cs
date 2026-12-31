@@ -25,17 +25,11 @@ internal static class NewsContext
             var text = $" {NameNormalizer.Basic(fragment)} ";
             foreach (var name in names)
             {
-                bool Has(string phrase) => text.Contains($" {name} {phrase} ", StringComparison.Ordinal);
-                bool Before(string phrase) => text.Contains($" {phrase} {name} ", StringComparison.Ordinal);
-                reports |= Has("DENUNCIA") || Has("DENUNCIO") || Has("PRESENTO UNA DENUNCIA") || Has("ES DENUNCIANTE");
-                acquitted |= Has("FUE ABSUELTA") || Has("FUE ABSUELTO") || Has("HA SIDO ABSUELTA") || Has("HA SIDO ABSUELTO") ||
-                    Before("ABSOLVIO A") || Before("ABSUELVE A");
-                negated |= Has("NO FUE CONDENADA") || Has("NO FUE CONDENADO") || Has("NO FUE ABSUELTA") ||
-                    Has("NO FUE ABSUELTO") || Has("NO ES INVESTIGADA") || Has("NO ES INVESTIGADO") ||
-                    Has("NO FUE ACUSADA") || Has("NO FUE ACUSADO") || Has("NO FUE INVESTIGADA") || Has("NO FUE INVESTIGADO") ||
-                    Before("NO ABSOLVIO A") || Before("NO ABSUELVE A");
-                adverse |= Has("FUE CONDENADA") || Has("FUE CONDENADO") || Has("ES INVESTIGADA") || Has("ES INVESTIGADO") ||
-                    Has("ES ACUSADA") || Has("ES ACUSADO") || Has("FUE DENUNCIADA") || Has("FUE DENUNCIADO");
+                var signals = TextLanguage.MatchSpanishContext(text, name);
+                reports |= signals.Reports;
+                acquitted |= signals.Acquitted;
+                negated |= signals.Negated;
+                adverse |= signals.Adverse;
             }
         }
 
@@ -56,12 +50,4 @@ internal static class NewsContext
 
         return result.Involvement == Involvements.Mentioned ? "MentionOnly" : null;
     }
-
-    public static string Explain(string reason) => reason switch
-    {
-        "Acquittal" => "La nota informa de una absolución. Verifica el expediente antes de relacionarla con otros hallazgos.",
-        "Complainant" => "El tercero aparece como denunciante. Verifica su rol antes de atribuirle la conducta.",
-        "ConflictingOrNegated" => "La nota contiene una negación o señales de roles distintos. Revisa el contexto.",
-        _ => "La mención del tercero y del término de riesgo requiere verificar quién realizó la conducta.",
-    };
 }

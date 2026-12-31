@@ -6138,6 +6138,13 @@
             ],
             "description": "Reference of the calling application (for example, its case id). Radar returns it as is and never interprets it."
           },
+          "scope": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Recommended (default), Exhaustive (all enabled sources) or Custom (explicit sources)."
+          },
           "sources": {
             "type": [
               "null",
@@ -6885,6 +6892,12 @@
             "format": "double"
           },
           "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "identityEvidence": {
             "type": [
               "null",
               "string"
@@ -8508,6 +8521,111 @@
         },
         "description": "A term of a risk category."
       },
+      "ScreeningCoverage": {
+        "required": [
+          "selected",
+          "excluded",
+          "fresh",
+          "cached",
+          "skipped",
+          "failed",
+          "expired",
+          "cancelled",
+          "inProgress"
+        ],
+        "type": "object",
+        "properties": {
+          "selected": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "excluded": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fresh": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "cached": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "skipped": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "failed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "expired": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "cancelled": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "inProgress": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "planned": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reconciled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "description": "Disjoint execution states. Completion does not imply a conclusive or complete response."
+      },
       "ScreeningLinks": {
         "required": [
           "self",
@@ -8688,6 +8806,15 @@
             "items": {
               "$ref": "#/components/schemas/NotApplicableSource"
             }
+          },
+          "scope": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/ScreeningCoverage"
           }
         },
         "description": "A screening and the state of each of its searches."
@@ -8732,6 +8859,33 @@
             "items": {
               "$ref": "#/components/schemas/SubjectResultsView"
             }
+          },
+          "selectedCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "notApplicable": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/NotApplicableSource"
+            }
+          },
+          "scope": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/ScreeningCoverage"
           }
         },
         "description": "Results of a screening, by subject and source."
@@ -9567,6 +9721,18 @@
               "string"
             ],
             "description": "Official public site of the source; null if unknown."
+          },
+          "allowsForeignName": {
+            "type": "boolean",
+            "description": "Whether expanded searches can query this national source by name from another country.",
+            "default": false
+          },
+          "taxIdChecksum": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Public document validation rule for the preview, if required."
           }
         },
         "description": "A source of the catalog, as a tenant sees it."

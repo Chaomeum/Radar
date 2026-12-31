@@ -407,7 +407,7 @@ public sealed partial class AdverseMediaScraper : ISourceScraper
             Involvement = Involvements.Mentioned,
             IsAdverse = false,
             Categories = [.. result.Categories.Where(category => category.Code == AdverseFacts.GovernmentLinkCategory)],
-            Summary = NewsContext.Explain(reason),
+            Summary = TextLanguage.ExplainReview(reason),
         };
     }
 

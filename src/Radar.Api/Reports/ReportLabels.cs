@@ -7,6 +7,16 @@ namespace Radar.Api.Reports;
 /// <summary>Spanish texts of the PDF report.</summary>
 public static class ReportLabels
 {
+    public static string? IdentityNote(string source, string? evidence) => evidence switch
+    {
+        IdentityEvidence.DocumentMatch => "Documento coincidente en la fuente.",
+        IdentityEvidence.NameOnly when source == "WBDEBARRED" => "Solo nombre. El Banco Mundial no verificó el RUC.",
+        IdentityEvidence.NameOnly when source == "FINRA" => "Solo nombre. Verifica el número CRD en BrokerCheck.",
+        IdentityEvidence.NameOnly => "Solo nombre. Verifica la identidad en la ficha de OFAC.",
+        IdentityEvidence.Insufficient => "Faltan datos para verificar la identidad.",
+        _ => null,
+    };
+
     public static string? ReviewNote(string? reviewCode) => reviewCode switch
     {
         "VerifyIdentity" => "Identidad pendiente de verificación. Contrasta el registro con otro identificador antes de atribuir el hallazgo.",

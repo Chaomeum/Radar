@@ -141,15 +141,7 @@ public static class ScreeningReportBuilder
                     finding.MatchedDocument,
                     finding.EventDate,
                     finding.Url,
-                    finding.IdentityEvidence switch
-                    {
-                        IdentityEvidence.DocumentMatch => "Documento coincidente en la fuente.",
-                        IdentityEvidence.NameOnly when source.Source == "WBDEBARRED" => "Solo nombre. El Banco Mundial no verificó el RUC.",
-                        IdentityEvidence.NameOnly when source.Source == "FINRA" => "Solo nombre. Verifica el número CRD en BrokerCheck.",
-                        IdentityEvidence.NameOnly => "Solo nombre. Verifica la identidad en la ficha de OFAC.",
-                        IdentityEvidence.Insufficient => "Faltan datos para verificar la identidad.",
-                        _ => null,
-                    }))],
+                    ReportLabels.IdentityNote(source.Source, finding.IdentityEvidence)))],
             ReportLabels.ReviewNote(review),
             source.FromCache,
             source.Result?.RetrievedAt,
